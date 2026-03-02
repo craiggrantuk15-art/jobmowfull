@@ -19,6 +19,7 @@ import LeadMagnet from './pages/LeadMagnet';
 import LeadMagnetThankYou from './pages/LeadMagnetThankYou';
 import FoundersWaitlist from './pages/FoundersWaitlist';
 import LandingPage from './pages/LandingPage';
+import Demo from './pages/Demo';
 import AboutUs from './pages/AboutUs';
 import Features from './pages/Features';
 import Docs from './pages/Docs';
@@ -29,6 +30,7 @@ import HelpCenter from './pages/HelpCenter';
 import Status from './pages/Status';
 import HelpArticle from './pages/HelpArticle';
 import EmbedWidget from './pages/EmbedWidget';
+import ClientPortal from './pages/ClientPortal';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import SuperAdminRoute from './components/SuperAdminRoute';
@@ -57,6 +59,7 @@ const App: React.FC = () => {
                 {/* SaaS Website */}
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/book" element={<Booking />} />
+                <Route path="/demo" element={<Demo />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/toolkit" element={<LeadMagnet />} />
                 <Route path="/toolkit/thank-you" element={<LeadMagnetThankYou />} />
@@ -70,6 +73,7 @@ const App: React.FC = () => {
                 <Route path="/help" element={<HelpCenter />} />
                 <Route path="/status" element={<Status />} />
                 <Route path="/help/article/:id" element={<HelpArticle />} />
+                <Route path="/portal/:token" element={<ClientPortal />} />
 
                 {/* Admin Routes - Protected */}
                 <Route path="/admin" element={

@@ -158,16 +158,51 @@ export interface Expense {
   notes?: string;
 }
 
+export enum JobCostType {
+  MATERIAL = 'Material',
+  LABOUR = 'Labour',
+  EXPENSE = 'Expense'
+}
+
+export interface JobCost {
+  id: string;
+  organization_id: string;
+  job_id: string;
+  type: JobCostType;
+  description: string;
+  amount: number;
+  quantity?: number;
+  unit_cost?: number;
+  hours?: number;
+  rate?: number;
+  created_at?: string;
+}
+
 export interface Customer {
   id: string;
   organization_id: string;
   name: string;
   email: string;
   phone: string;
+  address: string; // Keeping for legacy/primary address
+  postcode: string;
+  latitude?: number;
+  longitude?: number;
+  created_at?: string;
+}
+
+export interface Property {
+  id: string;
+  customer_id: string;
+  organization_id: string;
   address: string;
   postcode: string;
   latitude?: number;
   longitude?: number;
+  lawn_size?: LawnSize;
+  property_type?: PropertyType;
+  lawn_area?: number;
+  notes?: string;
   created_at?: string;
 }
 
@@ -181,6 +216,7 @@ export interface Job {
 
   customer_id: string;
   customer_name: string;
+  property_id?: string;
   email?: string; // Contact info
   phone?: string; // Contact info
   address: string;

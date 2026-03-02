@@ -43,7 +43,7 @@ const Features: React.FC = () => {
             icon: <Calendar className="text-lawn-600" />,
             color: "bg-lawn-50",
             details: [
-                "Recurrent job automation",
+                "One-off & recurrent job automation",
                 "Real-time route optimization",
                 "Team capacity management",
                 "Weather-aware scheduling"
@@ -56,9 +56,9 @@ const Features: React.FC = () => {
             color: "bg-blue-50",
             details: [
                 "Detailed property service logs",
-                "Automated SMS arrival alerts",
+                "Manage multiple properties per client",
                 "Client-specific pricing 'locks'",
-                "Multi-property management"
+                "24/7 Client self-service portal"
             ]
         }
     ];
@@ -71,28 +71,23 @@ const Features: React.FC = () => {
         },
         {
             icon: <BarChart3 className="text-indigo-500" />,
-            title: "Profit Heatmaps",
-            desc: "Visualize your revenue density. Identify high-margin neighborhoods and optimize your marketing where it counts."
+            title: "Profit Heatmaps & Costing",
+            desc: "Track exact expenses per job and visualize your revenue density to find high-margin areas."
         },
         {
             icon: <Smartphone className="text-purple-500" />,
-            title: "Pro Mobile App",
-            desc: "Equip your teams with the JobMow Pro app. Mark jobs as complete, upload photos, and track time on the fly."
-        },
-        {
-            icon: <MessageSquare className="text-sky-500" />,
-            title: "Automated Comms",
-            desc: "Keep clients updated with zero effort. Automated reminders, booking confirmations, and post-service follow-ups."
+            title: "JobMow Copilot AI",
+            desc: "Your dedicated AI assistant to summarize customer histories, generate emails, and analyze data."
         },
         {
             icon: <ShieldCheck className="text-rose-500" />,
-            title: "Secure Portals",
-            desc: "Give your clients a premium login experience to manage their bookings, view invoices, and update preferences."
+            title: "Secure Client Portals",
+            desc: "Give your clients a premium login to manage their bookings, accept quotes, and view invoices."
         },
         {
             icon: <Map className="text-orange-500" />,
             title: "Route Live Traffic",
-            desc: "Real-time traffic integration keeps your teams on the fastest path, avoiding delays and maximizing daily jobs."
+            desc: "Real-time traffic integration keeps your teams on the fastest path, avoiding delays and maximizing jobs."
         }
     ];
 

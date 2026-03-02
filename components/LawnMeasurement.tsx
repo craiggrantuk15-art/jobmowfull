@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, Trash2, Maximize2, MousePointer2 } from 'lucide-react';
+import { Loader2, Trash2, Maximize2, MousePointer2, CheckCircle } from 'lucide-react';
 
 interface LawnMeasurementProps {
     apiKey: string;
@@ -159,30 +159,34 @@ const LawnMeasurement: React.FC<LawnMeasurementProps> = ({ apiKey, center, onAre
     }
 
     return (
-        <div className="space-y-4">
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-lawn-100 text-lawn-600 flex items-center justify-center">
-                        <Maximize2 size={18} />
+        <div className="space-y-6">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-lawn-600 text-white flex items-center justify-center shadow-lg shadow-lawn-200">
+                        <Maximize2 size={24} />
                     </div>
                     <div>
-                        <h4 className="text-sm font-black text-slate-900 uppercase tracking-tight">MowVision™ Area Measurement</h4>
-                        <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Draw a boundary around your lawn area</p>
+                        <h4 className="text-lg font-black text-slate-900 tracking-tight">MowVision™ Precision</h4>
+                        <p className="text-[10px] text-slate-500 font-bold uppercase tracking-[0.2em]">Draw boundary around your lawn area</p>
                     </div>
                 </div>
 
                 {area > 0 && (
-                    <div className="flex items-center gap-3">
-                        <div className="bg-slate-900 text-white px-4 py-2 rounded-xl flex items-center gap-2 shadow-lg shadow-slate-200">
-                            <span className="text-xs font-black uppercase tracking-widest text-slate-400">Measured Area:</span>
-                            <span className="text-lg font-black">{area} m²</span>
+                    <div className="flex items-center gap-3 w-full md:w-auto animate-in zoom-in-95 duration-300">
+                        <div className="flex-1 md:flex-none bg-slate-900 text-white px-6 py-3 rounded-2xl flex items-center justify-between md:justify-start gap-4 shadow-xl shadow-slate-200">
+                            <div>
+                                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 leading-none mb-1">Total Area</p>
+                                <p className="text-xl font-black">{area} m²</p>
+                            </div>
+                            <div className="h-8 w-px bg-slate-700 mx-2 hidden md:block" />
+                            <CheckCircle size={20} className="text-lawn-400" />
                         </div>
                         <button
                             onClick={clearDrawing}
-                            className="p-2.5 bg-white text-rose-500 rounded-xl border-2 border-slate-100 hover:border-rose-100 hover:bg-rose-50 transition-all shadow-sm"
-                            title="Clear Drawing"
+                            className="p-4 bg-white text-rose-500 rounded-2xl border-2 border-slate-100 hover:border-rose-100 hover:bg-rose-50 transition-all shadow-sm active:scale-95 group"
+                            title="Clear & Redraw"
                         >
-                            <Trash2 size={20} />
+                            <Trash2 size={20} className="group-hover:scale-110 transition-transform" />
                         </button>
                     </div>
                 )}
@@ -190,41 +194,52 @@ const LawnMeasurement: React.FC<LawnMeasurementProps> = ({ apiKey, center, onAre
 
             <div className="relative group">
                 {isLoading && (
-                    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/80 backdrop-blur-sm rounded-[2rem]">
-                        <Loader2 className="animate-spin text-lawn-600 mb-4" size={48} />
-                        <p className="text-slate-900 font-black uppercase tracking-widest text-xs">Initializing Satellite Vision...</p>
+                    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-white/90 backdrop-blur-md rounded-[2.5rem]">
+                        <div className="relative">
+                            <div className="absolute inset-0 bg-lawn-400 rounded-full blur-2xl opacity-20 animate-pulse" />
+                            <Loader2 className="animate-spin text-lawn-600 relative z-10" size={64} />
+                        </div>
+                        <p className="mt-6 text-slate-900 font-black uppercase tracking-[0.3em] text-xs">Calibrating Satellite Vision...</p>
                     </div>
                 )}
 
                 <div
                     ref={mapRef}
-                    className="w-full h-[400px] rounded-[2rem] border-4 border-white shadow-2xl overflow-hidden cursor-crosshair"
+                    className="w-full h-[450px] rounded-[2.5rem] border-8 border-white shadow-2xl overflow-hidden cursor-crosshair transition-all duration-700 group-hover:shadow-lawn-100/50"
                 />
 
                 {!polygon && !isLoading && (
-                    <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 bg-white/90 backdrop-blur-sm px-6 py-3 rounded-full border border-slate-200 shadow-xl flex items-center gap-3 animate-bounce">
-                        <MousePointer2 size={18} className="text-lawn-600" />
-                        <span className="text-xs font-black text-slate-900 uppercase tracking-widest">Click points on the map to start drawing</span>
+                    <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 bg-slate-900/90 backdrop-blur-md px-8 py-4 rounded-full border border-slate-700 shadow-2xl flex items-center gap-4 animate-in slide-in-from-bottom-4 duration-500">
+                        <div className="w-8 h-8 rounded-full bg-lawn-600 flex items-center justify-center text-white animate-pulse">
+                            <MousePointer2 size={18} />
+                        </div>
+                        <span className="text-xs font-black text-white uppercase tracking-widest">Click boundaries to start measuring</span>
                     </div>
                 )}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-                <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-start gap-3">
-                    <div className="p-2 bg-white rounded-lg text-slate-400">
-                        <Info size={16} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-6 bg-slate-50/50 rounded-3xl border border-slate-100 flex items-start gap-4 transition-all hover:bg-white hover:shadow-xl hover:shadow-slate-100">
+                    <div className="p-3 bg-white rounded-2xl text-slate-400 shadow-sm">
+                        <Info size={20} />
                     </div>
-                    <p className="text-[10px] text-slate-500 font-medium leading-relaxed uppercase tracking-tight">
-                        For best accuracy, ensure the entire lawn is within view. You can drag the markers to refine your measurement.
-                    </p>
+                    <div className="space-y-1">
+                        <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Accuracy Tip</p>
+                        <p className="text-xs text-slate-600 font-medium leading-relaxed">
+                            Zoom in close and click each corner of your lawn. You can adjust points later by dragging.
+                        </p>
+                    </div>
                 </div>
-                <div className="p-4 bg-lawn-50 rounded-2xl border border-lawn-100 flex items-start gap-3">
-                    <div className="p-2 bg-white rounded-lg text-lawn-600">
-                        <Zap size={16} />
+                <div className="p-6 bg-lawn-50/50 rounded-3xl border border-lawn-100 flex items-start gap-4 transition-all hover:bg-white hover:shadow-xl hover:shadow-lawn-100/30">
+                    <div className="p-3 bg-white rounded-2xl text-lawn-600 shadow-sm border border-lawn-100">
+                        <Zap size={20} />
                     </div>
-                    <p className="text-[10px] text-lawn-700 font-medium leading-relaxed uppercase tracking-tight">
-                        Our AI uses this precise area to provide our most accurate price guarantee for your property.
-                    </p>
+                    <div className="space-y-1">
+                        <p className="text-[10px] text-lawn-600 font-black uppercase tracking-widest">AI Guarantee</p>
+                        <p className="text-xs text-lawn-800 font-medium leading-relaxed">
+                            Precise measurements allow us to provide your absolute best fixed-price quote instantly.
+                        </p>
+                    </div>
                 </div>
             </div>
         </div>

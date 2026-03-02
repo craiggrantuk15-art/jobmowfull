@@ -4,6 +4,7 @@ import { generateUUID } from '../utils';
 import { JobStatus, Job, LawnSize, Frequency } from '../types';
 import JobDetailModal from '../components/JobDetailModal';
 import { Search, Plus, MapPin, Calendar as CalendarIcon, Clock, Briefcase, Eye, XCircle, LayoutGrid, List, ChevronLeft, ChevronRight, PoundSterling, CloudRain } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 interface JobFormState {
     customerName: string;
@@ -21,6 +22,7 @@ interface JobFormState {
 }
 
 const Jobs: React.FC = () => {
+    const { organizationId } = useAuth();
     const { jobs, addJob, settings } = useJobs();
     const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
     const [statusFilter, setStatusFilter] = useState<'ALL' | JobStatus.PENDING | JobStatus.SCHEDULED | JobStatus.COMPLETED | JobStatus.CANCELLED>('ALL');
@@ -33,7 +35,7 @@ const Jobs: React.FC = () => {
     const [newJob, setNewJob] = useState<JobFormState>({
         customerName: '',
         address: '',
-        zone: settings.zones[0] || '',
+        zone: (settings.zones && settings.zones.length > 0) ? settings.zones[0] : '',
         frequency: Frequency.FORTNIGHTLY,
         lawnSize: LawnSize.MEDIUM,
         priceQuote: 40,
@@ -45,8 +47,8 @@ const Jobs: React.FC = () => {
     const filteredJobs = jobs
         .filter(j => statusFilter === 'ALL' ? true : j.status === statusFilter)
         .filter(j =>
-            j.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            j.address.toLowerCase().includes(searchTerm.toLowerCase())
+            (j.customer_name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+            (j.address?.toLowerCase() || '').includes(searchTerm.toLowerCase())
         );
 
     const getDaysInMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
@@ -62,13 +64,13 @@ const Jobs: React.FC = () => {
         return day === today.getDate() && currentMonth.getMonth() === today.getMonth() && currentMonth.getFullYear() === today.getFullYear();
     }
 
-    const handleCreateJob = (e: React.FormEvent) => {
+    const handleCreateJob = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!newJob.customerName || !newJob.address) return;
 
         const job: Job = {
             id: generateUUID(),
-            organization_id: '',
+            organization_id: organizationId || '',
             customer_id: generateUUID(),
             customer_name: newJob.customerName,
             address: newJob.address,
@@ -86,12 +88,12 @@ const Jobs: React.FC = () => {
             notes: newJob.notes,
         };
 
-        addJob(job);
+        await addJob(job);
         setIsAddModalOpen(false);
         setNewJob({
             customerName: '',
             address: '',
-            zone: settings.zones[0] || '',
+            zone: (settings.zones && settings.zones.length > 0) ? settings.zones[0] : '',
             frequency: Frequency.FORTNIGHTLY,
             lawnSize: LawnSize.MEDIUM,
             priceQuote: 40,
@@ -204,7 +206,7 @@ const Jobs: React.FC = () => {
                                     className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${statusFilter === status ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:bg-slate-50'
                                         }`}
                                 >
-                                    {status === 'ALL' ? 'All' : status === JobStatus.PENDING ? 'New Leads' : status}
+                                    {status === 'ALL' ? 'All' : status === JobStatus.PENDING ? 'Leads' : status}
                                 </button>
                             ))}
                         </div>

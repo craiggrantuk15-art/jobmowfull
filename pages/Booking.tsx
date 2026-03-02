@@ -27,7 +27,11 @@ interface BookingFormData {
   longitude?: number;
 }
 
-const Booking: React.FC = () => {
+interface BookingProps {
+  demoMode?: boolean;
+}
+
+const Booking: React.FC<BookingProps> = ({ demoMode = false }) => {
   const navigate = useNavigate();
   const { addJob, settings, loading: contextLoading, isFeatureEnabled } = useJobs();
   const { services } = useServices();
@@ -65,6 +69,7 @@ const Booking: React.FC = () => {
   const handleGetQuote = async () => {
     if (!formData.address) return;
     setIsLoading(true);
+    setStep(3); // Move to analysis/quote step immediately to show loader
     setError(null);
 
     const request: QuoteRequest = {
@@ -81,23 +86,19 @@ const Booking: React.FC = () => {
     };
 
     try {
-      // Manual Calculation (Replacing AI)
-      const result = calculateManualQuote(request, settings);
+      // Simulate real analysis for premium feel
+      await new Promise(resolve => setTimeout(resolve, 2000));
 
-      // Simulate a small delay for premium feel
-      await new Promise(resolve => setTimeout(resolve, 800));
+      const result = calculateManualQuote(request, settings);
 
       if (result) {
         setQuote(result);
-        setStep(3);
       } else {
         setError("Our system couldn't generate a quote for this address. Please try again or contact us directly.");
-        setStep(3);
       }
     } catch (err) {
       console.error("Booking: Error in handleGetQuote", err);
       setError("An unexpected error occurred while generating your quote.");
-      setStep(3);
     } finally {
       setIsLoading(false);
     }
@@ -159,40 +160,42 @@ const Booking: React.FC = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto pb-20 px-4">
-      <div className="mb-10 text-center animate-in fade-in slide-in-from-top-4 duration-700">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-lawn-50 text-lawn-700 text-xs font-bold mb-4 border border-lawn-100">
-          <TreePine size={14} /> Professional Lawn Care
+    <div className={demoMode ? "w-full pb-10" : "max-w-4xl mx-auto pb-20 px-4"}>
+      {!demoMode && (
+        <div className="mb-10 text-center animate-in fade-in slide-in-from-top-4 duration-700">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-lawn-50 text-lawn-700 text-xs font-bold mb-4 border border-lawn-100">
+            <TreePine size={14} /> Professional Lawn Care
+          </div>
+          <h1 className="text-4xl md:text-5xl font-black text-slate-900 mb-4 tracking-tight">Your Perfect Lawn. <span className="text-lawn-600">Simplified.</span></h1>
+          <p className="text-lg text-slate-500 max-w-lg mx-auto leading-relaxed">Get an instant, professional quote for your property in under 60 seconds.</p>
         </div>
-        <h1 className="text-4xl md:text-5xl font-black text-slate-900 mb-4 tracking-tight">Your Perfect Lawn. <span className="text-lawn-600">Simplified.</span></h1>
-        <p className="text-lg text-slate-500 max-w-lg mx-auto leading-relaxed">Get an instant, professional quote for your property in under 60 seconds.</p>
-      </div>
+      )}
 
-      <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-slate-200/60 border border-slate-100 overflow-hidden relative">
+      <div className={demoMode ? "bg-white relative" : "bg-white rounded-[2.5rem] shadow-2xl shadow-slate-200/60 border border-slate-100 overflow-hidden relative"}>
         {/* Progress Stepper */}
-        <div className="flex bg-slate-50/50 border-b border-slate-100 px-8 py-6 overflow-x-auto">
+        <div className={`flex bg-slate-50/50 border-b border-slate-100 px-4 md:px-8 py-3 md:py-6 overflow-x-auto ${demoMode ? 'scrollbar-hide' : ''} no-scrollbar`}>
           {[0, 1, 2, 3].map((s) => (
-            <div key={s} className="flex-1 flex items-center gap-3 min-w-[80px]">
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-black shrink-0 transition-all duration-500 ${step >= s
+            <div key={s} className="flex-1 flex items-center gap-2 md:gap-3 min-w-[60px] md:min-w-[80px]">
+              <div className={`w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center text-[10px] md:text-xs font-black shrink-0 transition-all duration-500 ${step >= s
                 ? 'bg-lawn-600 text-white shadow-lg shadow-lawn-200 scale-110'
                 : 'bg-slate-200 text-slate-500'
                 }`}>
-                {step > s ? <CheckCircle size={16} /> : s + 1}
+                {step > s ? <CheckCircle size={14} className="md:w-4 md:h-4" /> : s + 1}
               </div>
-              <div className={`h-1.5 flex-1 rounded-full mr-4 transition-all duration-700 ${step > s ? 'bg-lawn-600' : 'bg-slate-200'
+              <div className={`h-1 md:h-1.5 flex-1 rounded-full mr-2 md:mr-4 transition-all duration-700 ${step > s ? 'bg-lawn-600' : 'bg-slate-200'
                 }`} />
             </div>
           ))}
         </div>
 
-        <div className="p-8 md:p-14">
+        <div className={`p-5 sm:p-8 ${demoMode ? 'md:p-10' : 'md:p-14'}`}>
           {step === 0 && (
-            <div className="space-y-10 animate-in fade-in duration-500">
-              <div className="space-y-2">
-                <h3 className="text-2xl font-black text-slate-900 tracking-tight">Select your service</h3>
-                <p className="text-slate-500">What help does your lawn need today?</p>
+            <div className="space-y-8 md:space-y-10 animate-in fade-in duration-500">
+              <div className="space-y-1 md:space-y-2">
+                <h3 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">Select your service</h3>
+                <p className="text-sm md:text-base text-slate-500">What help does your lawn need today?</p>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
                 {services.filter(s => s.active).map(service => (
                   <button
                     key={service.id}
@@ -200,16 +203,31 @@ const Booking: React.FC = () => {
                       setFormData(prev => ({ ...prev, serviceId: service.id, serviceName: service.name }));
                       setStep(1);
                     }}
-                    className={`p-6 rounded-3xl border-2 text-left transition-all hover:scale-[1.03] group ${formData.serviceId === service.id
+                    className={`group relative p-6 md:p-8 rounded-[2rem] md:rounded-[2.5rem] border-2 text-left transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl ${formData.serviceId === service.id
                       ? 'bg-lawn-50 border-lawn-600 ring-4 ring-lawn-100'
-                      : 'bg-white border-slate-100 hover:border-lawn-300 hover:shadow-xl'
+                      : 'bg-white border-slate-100 hover:border-lawn-200 hover:shadow-lawn-100/20'
                       }`}
                   >
-                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-4 transition-colors ${formData.serviceId === service.id ? 'bg-lawn-600 text-white' : 'bg-slate-50 text-slate-400 group-hover:bg-lawn-100 group-hover:text-lawn-600'}`}>
-                      <TreePine size={24} />
+                    <div className={`w-12 h-12 md:w-16 md:h-16 rounded-xl md:rounded-2xl flex items-center justify-center mb-4 md:mb-6 transition-all duration-500 group-hover:rotate-6 ${formData.serviceId === service.id ? 'bg-lawn-600 text-white shadow-lg shadow-lawn-200' : 'bg-slate-50 text-slate-400 group-hover:bg-lawn-100 group-hover:text-lawn-600'}`}>
+                      <TreePine size={24} className="md:w-8 md:h-8" />
                     </div>
-                    <h4 className="font-bold text-slate-900 text-lg">{service.name}</h4>
-                    <p className="text-sm text-slate-500 mt-2 line-clamp-3 leading-relaxed">{service.description}</p>
+                    <div className="space-y-1 md:space-y-2">
+                      <h4 className="font-black text-slate-900 text-lg md:text-xl tracking-tight flex items-center justify-between">
+                        {service.name}
+                        {formData.serviceId === service.id && <CheckCircle size={18} className="text-lawn-600 animate-in zoom-in md:w-5 md:h-5" />}
+                      </h4>
+                      <p className="text-xs md:text-sm text-slate-500 leading-relaxed group-hover:text-slate-600 transition-colors">
+                        {service.description || "Professional lawn care solutions tailored for your property's unique needs."}
+                      </p>
+                    </div>
+
+                    <div className="mt-8 flex items-center text-xs font-black uppercase tracking-widest text-lawn-600 opacity-0 group-hover:opacity-100 transition-all transform translate-x-[-10px] group-hover:translate-x-0">
+                      Select Service <ArrowRight size={14} className="ml-2" />
+                    </div>
+
+                    {formData.serviceId === service.id && (
+                      <div className="absolute top-4 right-4 w-2 h-2 rounded-full bg-lawn-600 animate-ping" />
+                    )}
                   </button>
                 ))}
               </div>
@@ -242,22 +260,22 @@ const Booking: React.FC = () => {
                 </div>
               </div>
 
-              <div className="space-y-5">
+              <div className="space-y-4 md:space-y-5">
                 <label className="block text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Property style affects complexity</label>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
                   {Object.values(PropertyType).map((type) => (
                     <button
                       key={type}
                       onClick={() => setFormData(prev => ({ ...prev, propertyType: type }))}
-                      className={`flex flex-col items-center gap-4 p-6 rounded-3xl border-2 transition-all group ${formData.propertyType === type
+                      className={`flex flex-col items-center gap-3 md:gap-4 p-4 md:p-6 rounded-2xl md:rounded-3xl border-2 transition-all group ${formData.propertyType === type
                         ? 'bg-lawn-50 border-lawn-600 text-lawn-700 shadow-lg scale-105'
                         : 'bg-white border-slate-100 text-slate-400 hover:border-slate-200'
                         }`}
                     >
-                      <div className={`p-3 rounded-2xl transition-all duration-300 ${formData.propertyType === type ? 'bg-lawn-600 text-white shadow-md shadow-lawn-200' : 'bg-slate-50 text-slate-400 group-hover:bg-slate-100 group-hover:text-slate-600'}`}>
+                      <div className={`p-2 md:p-3 rounded-xl md:rounded-2xl transition-all duration-300 ${formData.propertyType === type ? 'bg-lawn-600 text-white shadow-md shadow-lawn-200' : 'bg-slate-50 text-slate-400 group-hover:bg-slate-100 group-hover:text-slate-600'}`}>
                         {getPropertyIcon(type)}
                       </div>
-                      <span className="text-xs font-black whitespace-nowrap uppercase tracking-wider">{type}</span>
+                      <span className="text-[10px] md:text-xs font-black whitespace-nowrap uppercase tracking-wider">{type}</span>
                     </button>
                   ))}
                 </div>
@@ -288,7 +306,7 @@ const Booking: React.FC = () => {
                   <label className="block text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">
                     {formData.serviceName?.toLowerCase().includes('mow') ? 'Estimated Lawn Size' : 'Estimated Area Size'}
                   </label>
-                  {settings.enableLawnMeasurement && isFeatureEnabled('lawn_measurement') && settings.googleMapsApiKey ? (
+                  {(demoMode || (settings.enableLawnMeasurement && isFeatureEnabled('lawn_measurement'))) ? (
                     <div className="space-y-4">
                       <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-100 flex items-center justify-between">
                         <div>
@@ -305,7 +323,7 @@ const Booking: React.FC = () => {
                         )}
                       </div>
 
-                      <div className="h-[400px] w-full rounded-3xl overflow-hidden border-4 border-white shadow-2xl relative">
+                      <div className="h-[300px] md:h-[400px] w-full rounded-2xl md:rounded-3xl overflow-hidden border-4 border-white shadow-2xl relative">
                         <LawnMeasurement
                           apiKey={settings.googleMapsApiKey}
                           initialLat={formData.latitude}
@@ -385,7 +403,27 @@ const Booking: React.FC = () => {
             </div>
           )}
 
-          {step === 3 && !quote && error && (
+          {step === 3 && isLoading && (
+            <div className="py-20 text-center animate-in fade-in zoom-in-95 duration-500">
+              <div className="relative inline-flex mb-12">
+                <div className="absolute inset-0 bg-lawn-500 rounded-full animate-ping opacity-20 duration-1000"></div>
+                <div className="relative z-10 w-32 h-32 bg-lawn-600 text-white rounded-[3rem] flex items-center justify-center shadow-2xl shadow-lawn-200">
+                  <Loader2 size={48} className="animate-spin" />
+                </div>
+              </div>
+              <h2 className="text-3xl font-black text-slate-900 mb-3 tracking-tight">Analyzing Your Property</h2>
+              <p className="text-slate-500 mb-10 max-w-sm mx-auto leading-relaxed">
+                Our MowVision™ engine is calculating your precision quote based on satellite data and service complexity...
+              </p>
+              <div className="flex justify-center gap-1.5">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="w-2 h-2 rounded-full bg-lawn-200 animate-bounce" style={{ animationDelay: `${i * 0.15}s` }} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {step === 3 && !isLoading && !quote && error && (
             <div className="p-12 text-center animate-in fade-in zoom-in-95 duration-500">
               <div className="w-24 h-24 bg-red-50 text-red-600 rounded-[2.5rem] flex items-center justify-center mx-auto mb-8 animate-bounce transition-all">
                 <Info size={48} />
@@ -401,7 +439,7 @@ const Booking: React.FC = () => {
             </div>
           )}
 
-          {step === 3 && quote && !error && (
+          {step === 3 && !isLoading && quote && !error && (
             <div className="space-y-12 animate-in fade-in zoom-in-95 duration-700">
               <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-[3rem] p-1.5 shadow-2xl overflow-hidden group">
                 <div className="bg-white/95 backdrop-blur-md rounded-[2.8rem] p-8 md:p-14 relative overflow-hidden">
@@ -417,13 +455,13 @@ const Booking: React.FC = () => {
                           <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest ml-2">Optimized by Gemini AI</span>
                         )}
                       </div>
-                      <h3 className="text-sm font-black text-slate-400 uppercase tracking-[0.2em]">Estimated Investment</h3>
-                      <div className="flex items-baseline gap-2">
-                        <div className="text-7xl md:text-8xl font-black text-slate-900 tracking-tighter flex items-start">
-                          <span className="text-4xl mt-3 mr-1 font-bold text-lawn-600 leading-none">{settings.currency}</span>
+                      <h3 className="text-[10px] md:text-sm font-black text-slate-400 uppercase tracking-[0.2em]">Estimated Investment</h3>
+                      <div className="flex items-baseline gap-1 md:gap-2">
+                        <div className="text-5xl sm:text-7xl md:text-8xl font-black text-slate-900 tracking-tighter flex items-start">
+                          <span className="text-2xl sm:text-4xl mt-2 md:mt-3 mr-1 font-bold text-lawn-600 leading-none">{settings.currency}</span>
                           {(quote.estimatedPrice || 0).toFixed(2)}
                         </div>
-                        <div className="text-xl font-bold text-slate-400 mb-3">/ visit</div>
+                        <div className="text-sm md:text-xl font-bold text-slate-400 mb-2 md:mb-3">/ visit</div>
                       </div>
                     </div>
 
@@ -471,34 +509,34 @@ const Booking: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="bg-slate-50/50 rounded-[2.5rem] p-10 border-2 border-slate-100/50 shadow-inner">
-                      <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-8 text-center">Cost Breakdown</h4>
-                      <div className="space-y-6">
-                        <div className="flex justify-between items-center text-slate-600">
+                    <div className="bg-slate-50/50 rounded-3xl md:rounded-[2.5rem] p-6 sm:p-8 md:p-10 border-2 border-slate-100/50 shadow-inner">
+                      <h4 className="text-[10px] md:text-xs font-black text-slate-400 uppercase tracking-widest mb-6 md:mb-8 text-center">Cost Breakdown</h4>
+                      <div className="space-y-4 md:space-y-6">
+                        <div className="flex justify-between items-center text-slate-600 text-sm md:text-base">
                           <span className="font-bold">Base Service Rate</span>
                           <span className="font-black text-slate-900">{settings.currency}{(quote.priceBreakdown?.base || 0).toFixed(2)}</span>
                         </div>
                         {(quote.priceBreakdown?.extras || 0) > 0 && (
-                          <div className="flex justify-between items-center text-slate-600">
+                          <div className="flex justify-between items-center text-slate-600 text-sm md:text-base">
                             <span className="font-bold">Add-ons & Extras</span>
                             <span className="font-black text-slate-900">+{settings.currency}{quote.priceBreakdown.extras.toFixed(2)}</span>
                           </div>
                         )}
                         {(quote.priceBreakdown?.surcharges || 0) > 0 && (
-                          <div className="flex justify-between items-center text-amber-600">
+                          <div className="flex justify-between items-center text-amber-600 text-sm md:text-base">
                             <span className="font-bold">Applied Surcharges</span>
                             <span className="font-black">+{settings.currency}{quote.priceBreakdown.surcharges.toFixed(2)}</span>
                           </div>
                         )}
                         {(quote.priceBreakdown?.discount || 0) > 0 && (
-                          <div className="flex justify-between items-center text-emerald-600">
+                          <div className="flex justify-between items-center text-emerald-600 text-sm md:text-base">
                             <span className="font-bold">{formData.frequency} Discount</span>
                             <span className="font-black">-{settings.currency}{quote.priceBreakdown.discount.toFixed(2)}</span>
                           </div>
                         )}
-                        <div className="pt-6 border-t border-slate-200 flex justify-between items-center">
-                          <span className="text-xl font-black text-slate-900">Final Rate</span>
-                          <span className="text-3xl font-black text-slate-900">
+                        <div className="pt-4 md:pt-6 border-t border-slate-200 flex justify-between items-center">
+                          <span className="text-lg md:text-xl font-black text-slate-900">Final Rate</span>
+                          <span className="text-2xl md:text-3xl font-black text-slate-900">
                             {settings.currency}{(quote.estimatedPrice || 0).toFixed(2)}
                           </span>
                         </div>
@@ -508,70 +546,76 @@ const Booking: React.FC = () => {
                 </div>
               </div>
 
-              <div className="space-y-10 bg-slate-50/80 p-10 md:p-14 rounded-[3rem] border border-slate-200/50">
-                <div className="space-y-2">
-                  <h3 className="text-3xl font-black text-slate-900 tracking-tight">Reserve your visit</h3>
-                  <p className="text-slate-500">Enter your details and we'll confirm your slot today.</p>
+              <div className="space-y-6 md:space-y-10 bg-slate-50/80 p-6 sm:p-10 md:p-14 rounded-[2rem] md:rounded-[3rem] border border-slate-200/50">
+                <div className="space-y-1 md:space-y-2 text-center md:text-left">
+                  <h3 className="text-xl md:text-3xl font-black text-slate-900 tracking-tight">Reserve your visit</h3>
+                  <p className="text-sm md:text-base text-slate-500">Enter your details and we'll confirm your slot today.</p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-3">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Full Name</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. John Smith"
-                      className="w-full px-6 py-4 border-2 border-slate-200 rounded-2xl focus:ring-4 focus:ring-lawn-100 focus:border-lawn-500 outline-none font-bold text-slate-700 transition-all bg-white"
-                      value={formData.name}
-                      onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                    />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
+                  <div className="space-y-2 md:space-y-4">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-2">Full Name</label>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        placeholder="e.g. John Smith"
+                        className="w-full px-5 md:px-6 py-4 md:py-5 border-2 border-slate-200/60 rounded-xl md:rounded-[1.5rem] focus:ring-4 focus:ring-lawn-100 focus:border-lawn-500 outline-none font-bold text-slate-700 transition-all bg-white shadow-sm"
+                        value={formData.name}
+                        onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                      />
+                    </div>
                   </div>
-                  <div className="space-y-3">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Email Address</label>
-                    <input
-                      type="email"
-                      placeholder="john@example.com"
-                      className="w-full px-6 py-4 border-2 border-slate-200 rounded-2xl focus:ring-4 focus:ring-lawn-100 focus:border-lawn-500 outline-none font-bold text-slate-700 transition-all bg-white"
-                      value={formData.email}
-                      onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                    />
+                  <div className="space-y-2 md:space-y-4">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-2">Email Address</label>
+                    <div className="relative">
+                      <input
+                        type="email"
+                        placeholder="john@example.com"
+                        className="w-full px-5 md:px-6 py-4 md:py-5 border-2 border-slate-200/60 rounded-xl md:rounded-[1.5rem] focus:ring-4 focus:ring-lawn-100 focus:border-lawn-500 outline-none font-bold text-slate-700 transition-all bg-white shadow-sm"
+                        value={formData.email}
+                        onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+                      />
+                    </div>
                   </div>
                 </div>
-                <div className="space-y-3">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">UK Mobile Number</label>
-                  <input
-                    type="tel"
-                    placeholder="07XXX XXXXXX"
-                    className="w-full px-6 py-4 border-2 border-slate-200 rounded-2xl focus:ring-4 focus:ring-lawn-100 focus:border-lawn-500 outline-none font-bold text-slate-700 transition-all bg-white"
-                    value={formData.phone}
-                    onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
-                  />
+                <div className="space-y-2 md:space-y-4">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-2">UK Mobile Number</label>
+                  <div className="relative">
+                    <input
+                      type="tel"
+                      placeholder="07XXX XXXXXX"
+                      className="w-full px-5 md:px-6 py-4 md:py-5 border-2 border-slate-200/60 rounded-xl md:rounded-[1.5rem] focus:ring-4 focus:ring-lawn-100 focus:border-lawn-500 outline-none font-bold text-slate-700 transition-all bg-white shadow-sm"
+                      value={formData.phone}
+                      onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
+                    />
+                  </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-5 pt-4">
+                <div className="flex flex-col sm:flex-row gap-3 md:gap-5 pt-2 md:pt-4">
                   <button
                     onClick={() => setStep(2)}
-                    className="px-10 py-5 text-slate-500 font-black hover:bg-slate-200/50 rounded-2xl transition-all uppercase tracking-widest text-xs"
+                    className="order-2 sm:order-1 px-8 py-4 md:py-5 text-slate-500 font-black hover:bg-slate-200/50 rounded-xl md:rounded-2xl transition-all uppercase tracking-widest text-[10px] md:text-xs"
                   >
                     Edit Details
                   </button>
                   <button
                     onClick={handleConfirm}
                     disabled={isLoading || contextLoading || !formData.name || !formData.email || !formData.phone}
-                    className="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-black py-5 px-10 rounded-2xl transition-all flex items-center justify-center gap-3 shadow-2xl active:scale-95 disabled:opacity-30 disabled:pointer-events-none"
+                    className="order-1 sm:order-2 flex-1 bg-slate-900 hover:bg-slate-800 text-white font-black py-5 md:py-6 px-8 md:px-10 rounded-xl md:rounded-[1.5rem] transition-all flex items-center justify-center gap-3 md:gap-4 shadow-2xl shadow-slate-300 active:scale-95 disabled:opacity-30 disabled:pointer-events-none group text-sm md:text-base"
                   >
                     {isLoading || contextLoading ? (
                       <>
                         <Loader2 size={24} className="animate-spin" />
-                        {contextLoading ? 'Syncing...' : 'Processing...'}
+                        {contextLoading ? 'Syncing...' : 'Submitting...'}
                       </>
                     ) : (
                       <>
-                        Book My Service Now <CheckCircle size={24} />
+                        Book Now <ArrowRight size={20} className="md:w-6 md:h-6 group-hover:translate-x-1 transition-transform" />
                       </>
                     )}
                   </button>
                 </div>
-                <p className="text-center text-[10px] text-slate-400 font-bold uppercase tracking-widest pt-4">No payment required until work is completed</p>
+                <p className="text-center text-[10px] text-slate-400 font-bold uppercase tracking-widest pt-2 md:pt-4">No payment required until work is completed</p>
               </div>
             </div>
           )}

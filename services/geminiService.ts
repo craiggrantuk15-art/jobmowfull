@@ -1,5 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
-import { QuoteRequest, QuoteResponse, Job, OptimizationResult, PaymentStatus, Expense, BusinessSettings } from "../types";
+import { QuoteRequest, QuoteResponse, Job, OptimizationResult, PaymentStatus, Expense, BusinessSettings, JobStats } from "../types";
 
 // Helper to get AI instance
 const getAI = () => {
@@ -74,7 +74,13 @@ export const generateInvoiceEmail = async (job: Job, type: 'invoice' | 'receipt'
 
 export const askBusinessCopilot = async (
   question: string,
-  context: { jobs: Job[], expenses: Expense[] }
+  context: {
+    jobs: Job[],
+    expenses: Expense[],
+    settings: BusinessSettings,
+    stats: JobStats,
+    currentTime: string
+  }
 ): Promise<string> => {
   const ai = getAI();
   if (!ai) return "Copilot unavailable.";
@@ -83,12 +89,34 @@ export const askBusinessCopilot = async (
       model: "gemini-2.0-flash",
       contents: `Question: ${question}, Context: ${JSON.stringify(context)}`,
       config: {
-        systemInstruction: "You are the JobMow Copilot. Be helpful and data-driven."
+        systemInstruction: `You are the JobMow Copilot, a sophisticated Business Analyst and virtual assistant for a lawn care and home services company.
+        
+Your goal is to help the business owner understand their data, optimize their operations, and handle customer communications.
+
+CONTEXT PROVIDED:
+- Jobs: List of all customer jobs (leads, scheduled, completed).
+- Expenses: List of business expenses.
+- Settings: Business configuration (rates, name, currency: ${context.settings.currency}).
+- Stats: Pre-calculated KPIs (revenue, profit, average job value).
+- Current Time: ${context.currentTime}
+
+GUIDELINES:
+1. Be professional, data-driven, and proactive.
+2. Use markdown to structure your responses. Use tables for job lists or financial breakdowns, bullet points for recommendations, and bold text for key figures.
+3. If asked about profit or revenue, use the provided Stats but explain the logic if necessary.
+4. If asked to draft an email or SMS, maintain a ${context.settings.aiTone} tone as per the business settings.
+5. Keep responses concise but comprehensive.
+6. Reference specific customers or jobs by name when relevant.
+7. If data is missing or a query is ambiguous, ask for clarification.
+
+Always format currency using ${context.settings.currency}.`
       }
     });
     return response.text || "I couldn't analyze that.";
-  } catch (error) {
-    return "Error analyzing data.";
+  } catch (error: any) {
+    console.error("Copilot Error:", error);
+    const errorMessage = error?.message || "Unknown error";
+    return `Analysis Error: ${errorMessage.substring(0, 100)}${errorMessage.length > 100 ? '...' : ''}. Please check VITE_GEMINI_API_KEY.`;
   }
 };
 

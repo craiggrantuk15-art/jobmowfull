@@ -73,7 +73,7 @@ const AboutUs: React.FC = () => {
                                 We realized that the software available was either too complex or didn't understand the unique nuances of the lawn care industry—like how lawn size, property type, and visit frequency radically change the bottom line.
                             </p>
                             <p>
-                                In 2024, we set out to build **JobMow**: the world's most intelligent operating system for lawn care professionals. A platform that doesn't just manage data, but actually handles the hard work of quoting and scheduling for you.
+                                In 2024, we set out to build <strong>JobMow</strong>: the world's most intelligent operating system for lawn care professionals. A platform that doesn't just manage data, but actually handles the hard work of quoting, scheduling, and client communication for you via Copilot AI and Client Portals.
                             </p>
                         </div>
                         <div className="grid grid-cols-3 gap-8 pt-8">
@@ -133,25 +133,57 @@ const AboutUs: React.FC = () => {
             </section>
 
             {/* ── THE TEAM section ── */}
-            <section className="max-w-7xl mx-auto px-4 w-full">
-                <div className="text-center mb-20 space-y-4">
-                    <h2 className="text-xs font-black text-lawn-600 uppercase tracking-[0.3em]">Meet the Squad</h2>
-                    <h3 className="text-4xl font-black text-slate-900">The people behind the pixels.</h3>
+            <section className="max-w-7xl mx-auto px-4 w-full py-24">
+                <div className="text-center mb-20 space-y-6">
+                    <h2 className="text-xs font-black text-lawn-600 uppercase tracking-[0.3em] max-w-fit mx-auto px-4 py-2 rounded-full bg-lawn-50 border border-lawn-100">Meet the Squad</h2>
+                    <h3 className="text-4xl md:text-5xl font-black text-slate-900 tracking-tight">The people behind the platform.</h3>
+                    <p className="text-lg text-slate-500 max-w-2xl mx-auto leading-relaxed">
+                        We're a small, obsessed team of builders who love the smell of freshly cut code and perfectly routed jobs.
+                    </p>
                 </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
                     {[
-                        { name: "Alex Rivers", role: "CEO & Co-Founder", img: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=400" },
-                        { name: "Sarah Chen", role: "Product Designer", img: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=400" },
-                        { name: "Marcus Thorne", role: "CTO", img: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=400" },
-                        { name: "Jasmine Kaur", role: "Head of Success", img: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&q=80&w=400" }
+                        {
+                            name: "Craig Grant",
+                            role: "Founder & CEO",
+                            img: "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&q=80&w=400",
+                            bio: "Former lawn care pro obsessed with building the perfect operating system for the industry."
+                        },
+                        {
+                            name: "Sarah Chen",
+                            role: "Head of Product",
+                            img: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=400",
+                            bio: "Designing the fastest, most beautiful booking flow your customers will ever experience."
+                        },
+                        {
+                            name: "Marcus Thorne",
+                            role: "Lead Engineer",
+                            img: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&q=80&w=400",
+                            bio: "Scaling our Copilot AI to make intelligent scheduling decisions for you, 24/7."
+                        },
+                        {
+                            name: "Jasmine Kaur",
+                            role: "Customer Success",
+                            img: "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&q=80&w=400",
+                            bio: "Ensuring you save those promised 10k hours every single month without breaking a sweat."
+                        }
                     ].map((member, idx) => (
-                        <div key={idx} className="group text-center">
-                            <div className="aspect-square rounded-[2rem] overflow-hidden mb-6 shadow-xl grayscale hover:grayscale-0 transition-all duration-700">
-                                <img src={member.img} alt={member.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                        <div key={idx} className="group flex flex-col items-center">
+                            <div className="relative w-64 h-80 rounded-[2.5rem] overflow-hidden mb-6 shadow-2xl transition-all duration-700 group-hover:-translate-y-2 ring-4 ring-white">
+                                <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10 flex flex-col justify-end p-8 text-center">
+                                    <p className="text-white/95 text-sm font-medium leading-relaxed translate-y-4 group-hover:translate-y-0 transition-transform duration-500 delay-75">
+                                        "{member.bio}"
+                                    </p>
+                                </div>
+                                <img
+                                    src={member.img}
+                                    alt={member.name}
+                                    className="w-full h-full object-cover grayscale group-hover:scale-110 group-hover:grayscale-0 transition-all duration-700"
+                                />
                             </div>
-                            <h4 className="text-lg font-bold text-slate-900">{member.name}</h4>
-                            <p className="text-sm text-slate-500 font-medium">{member.role}</p>
+                            <h4 className="text-2xl font-black text-slate-900">{member.name}</h4>
+                            <p className="text-sm font-bold text-lawn-600 uppercase tracking-widest mt-1">{member.role}</p>
                         </div>
                     ))}
                 </div>

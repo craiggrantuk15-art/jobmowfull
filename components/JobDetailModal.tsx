@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Job, JobStatus, CommunicationType } from '../types';
+import { Job, JobStatus, CommunicationType, JobCost, JobCostType } from '../types';
 import { useJobs } from '../context/JobContext';
 import { generateETAMessage } from '../services/geminiService';
-import { X, MapPin, Calendar, Clock, DollarSign, FileText, CheckCircle, PoundSterling, Tag, Camera, Image as ImageIcon, MessageCircle, Loader2, Copy, Smartphone, Timer, Play, Square, CloudRain } from 'lucide-react';
+import { X, MapPin, Calendar, Clock, DollarSign, FileText, CheckCircle, PoundSterling, Tag, Camera, Image as ImageIcon, MessageCircle, Loader2, Copy, Smartphone, Timer, Play, Square, CloudRain, Plus, Trash2, Receipt, TrendingUp, TrendingDown, Percent, Info } from 'lucide-react';
 
 interface JobDetailModalProps {
   job: Job;
@@ -10,7 +10,7 @@ interface JobDetailModalProps {
 }
 
 const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: initialJob, onClose }) => {
-  const { jobs, updateJobStatus, updateJob, addCommunication, toggleJobTimer, settings } = useJobs();
+  const { jobs, updateJobStatus, updateJob, addCommunication, toggleJobTimer, settings, jobCosts, addJobCost, updateJobCost, deleteJobCost } = useJobs();
 
   const job = jobs.find(j => j.id === initialJob.id) || initialJob;
 
@@ -20,6 +20,21 @@ const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: initialJob, onClos
   const [copySuccess, setCopySuccess] = useState(false);
 
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+
+  const currentJobCosts = jobCosts.filter(c => c.job_id === job.id);
+
+  const [isAddingCost, setIsAddingCost] = useState(false);
+  const [newCostType, setNewCostType] = useState<JobCostType>(JobCostType.MATERIAL);
+  const [newCostDescription, setNewCostDescription] = useState('');
+  const [newCostQty, setNewCostQty] = useState(1);
+  const [newCostUnitCost, setNewCostUnitCost] = useState(0);
+  const [newCostAmount, setNewCostAmount] = useState(0);
+  const [newCostHours, setNewCostHours] = useState(0);
+  const [newCostRate, setNewCostRate] = useState(settings.baseHourlyRate || 35);
+
+  const totalCosts = currentJobCosts.reduce((acc, c) => acc + (c.amount || 0), 0);
+  const netProfit = (job.price_quote || 0) - totalCosts;
+  const margin = job.price_quote > 0 ? (netProfit / job.price_quote) * 100 : 0;
 
   useEffect(() => {
     const baseSeconds = Math.floor((job.actual_duration_minutes || 0) * 60);
@@ -47,6 +62,37 @@ const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: initialJob, onClos
     const m = Math.floor((totalSeconds % 3600) / 60);
     const s = Math.floor(totalSeconds % 60);
     return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  };
+
+  const handleAddCost = () => {
+    if (!newCostDescription) return;
+
+    let amount = 0;
+    if (newCostType === JobCostType.MATERIAL) {
+      amount = newCostQty * newCostUnitCost;
+    } else if (newCostType === JobCostType.LABOUR) {
+      amount = newCostHours * newCostRate;
+    } else {
+      amount = newCostAmount;
+    }
+
+    addJobCost({
+      job_id: job.id,
+      type: newCostType,
+      description: newCostDescription,
+      amount,
+      quantity: newCostType === JobCostType.MATERIAL ? newCostQty : undefined,
+      unit_cost: newCostType === JobCostType.MATERIAL ? newCostUnitCost : undefined,
+      hours: newCostType === JobCostType.LABOUR ? newCostHours : undefined,
+      rate: newCostType === JobCostType.LABOUR ? newCostRate : undefined
+    });
+
+    setIsAddingCost(false);
+    setNewCostDescription('');
+    setNewCostQty(1);
+    setNewCostUnitCost(0);
+    setNewCostAmount(0);
+    setNewCostHours(0);
   };
 
   const handleMarkComplete = () => {
@@ -89,14 +135,14 @@ const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: initialJob, onClos
       navigator.clipboard.writeText(generatedETA);
       setCopySuccess(true);
       addCommunication({
-        customer_id: job.customer_id || `${job.customer_name}-${job.address}`,
+        customer_id: job.customer_id || '',
         job_id: job.id,
         type: CommunicationType.SMS,
         subject: 'ETA Notification Sent',
         body: generatedETA,
-        organization_id: '',
+        organization_id: job.organization_id,
         sent_at: new Date().toISOString()
-      } as any);
+      });
       setTimeout(() => setCopySuccess(false), 2000);
     }
   };
@@ -216,17 +262,197 @@ const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: initialJob, onClos
               placeholder="Add job details here..."
             />
           </div>
-        </div>
 
-        <div className="p-4 border-t border-slate-100 bg-slate-50 flex gap-3">
-          <button onClick={onClose} className="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium rounded-lg transition-colors flex-1">
-            Close
-          </button>
-          {job.status === JobStatus.SCHEDULED && (
-            <button onClick={handleMarkComplete} className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg transition-colors flex items-center justify-center gap-2 flex-1 shadow-sm">
-              <CheckCircle size={18} /> Complete Job
+          {/* Job Costing Section */}
+          <div className="border-t border-slate-100 pt-6 mt-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <Receipt size={16} className="text-slate-400" /> Job Costing & Profitability
+              </h3>
+              <button
+                onClick={() => setIsAddingCost(!isAddingCost)}
+                className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1 bg-indigo-50 px-2 py-1 rounded-md transition-colors"
+                type="button"
+              >
+                {isAddingCost ? <X size={14} /> : <Plus size={14} />}
+                {isAddingCost ? 'Cancel' : 'Add Cost'}
+              </button>
+            </div>
+
+            {/* Profitability Summary Card */}
+            <div className="grid grid-cols-3 gap-3 mb-6">
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Total Costs</p>
+                <p className="text-sm font-bold text-slate-900">{settings.currency}{totalCosts.toFixed(2)}</p>
+              </div>
+              <div className={`p-3 rounded-xl border ${netProfit >= 0 ? 'bg-emerald-50 border-emerald-100' : 'bg-red-50 border-red-100'}`}>
+                <p className={`text-[10px] font-bold uppercase tracking-wider mb-1 ${netProfit >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>Net Profit</p>
+                <div className="flex items-center gap-1.5">
+                  <p className={`text-sm font-bold ${netProfit >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
+                    {settings.currency}{netProfit.toFixed(2)}
+                  </p>
+                  {netProfit >= 0 ? <TrendingUp size={12} className="text-emerald-500" /> : <TrendingDown size={12} className="text-red-500" />}
+                </div>
+              </div>
+              <div className={`p-3 rounded-xl border ${margin >= 30 ? 'bg-indigo-50 border-indigo-100' : margin >= 15 ? 'bg-amber-50 border-amber-100' : 'bg-red-50 border-red-100'}`}>
+                <p className={`text-[10px] font-bold uppercase tracking-wider mb-1 ${margin >= 30 ? 'text-indigo-600' : margin >= 15 ? 'text-amber-600' : 'text-red-600'}`}>Margin</p>
+                <div className="flex items-center gap-1">
+                  <p className={`text-sm font-bold ${margin >= 30 ? 'text-indigo-700' : margin >= 15 ? 'text-amber-700' : 'text-red-700'}`}>
+                    {margin.toFixed(0)}%
+                  </p>
+                  <Percent size={10} className={margin >= 30 ? 'text-indigo-400' : margin >= 15 ? 'text-amber-400' : 'text-red-400'} />
+                </div>
+              </div>
+            </div>
+
+            {/* Add Cost Form */}
+            {isAddingCost && (
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 mb-6 animate-in slide-in-from-top-2 duration-200">
+                <div className="grid grid-cols-2 gap-3 mb-3">
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Type</label>
+                    <select
+                      value={newCostType}
+                      onChange={(e) => setNewCostType(e.target.value as JobCostType)}
+                      className="w-full text-xs p-2 border border-slate-200 rounded-lg bg-white outline-none"
+                    >
+                      {Object.values(JobCostType).map(t => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Description</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Grass Seed"
+                      className="w-full text-xs p-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-100"
+                      value={newCostDescription}
+                      onChange={(e) => setNewCostDescription(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {newCostType === JobCostType.MATERIAL && (
+                  <div className="grid grid-cols-2 gap-3 mb-4">
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Quantity</label>
+                      <input
+                        type="number"
+                        className="w-full text-xs p-2 border border-slate-200 rounded-lg outline-none"
+                        value={newCostQty}
+                        onChange={(e) => setNewCostQty(Number(e.target.value))}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Unit Cost ({settings.currency})</label>
+                      <input
+                        type="number"
+                        className="w-full text-xs p-2 border border-slate-200 rounded-lg outline-none"
+                        value={newCostUnitCost}
+                        onChange={(e) => setNewCostUnitCost(Number(e.target.value))}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {newCostType === JobCostType.LABOUR && (
+                  <div className="grid grid-cols-2 gap-3 mb-4">
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Hours</label>
+                      <input
+                        type="number"
+                        step="0.5"
+                        className="w-full text-xs p-2 border border-slate-200 rounded-lg outline-none"
+                        value={newCostHours}
+                        onChange={(e) => setNewCostHours(Number(e.target.value))}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Rate ({settings.currency}/hr)</label>
+                      <input
+                        type="number"
+                        className="w-full text-xs p-2 border border-slate-200 rounded-lg outline-none"
+                        value={newCostRate}
+                        onChange={(e) => setNewCostRate(Number(e.target.value))}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {newCostType === JobCostType.EXPENSE && (
+                  <div className="mb-4">
+                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Amount ({settings.currency})</label>
+                    <input
+                      type="number"
+                      className="w-full text-xs p-2 border border-slate-200 rounded-lg outline-none"
+                      value={newCostAmount}
+                      onChange={(e) => setNewCostAmount(Number(e.target.value))}
+                    />
+                  </div>
+                )}
+
+                <button
+                  onClick={handleAddCost}
+                  className="w-full py-2 bg-slate-900 text-white text-xs font-bold rounded-lg hover:bg-slate-800 transition-colors shadow-sm"
+                  type="button"
+                >
+                  Add Cost Item
+                </button>
+              </div>
+            )}
+
+            {/* Costs List */}
+            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+              {currentJobCosts.length === 0 ? (
+                <div className="text-center py-8 border border-dashed border-slate-200 rounded-xl">
+                  <p className="text-xs text-slate-400 italic">No costs added yet.</p>
+                </div>
+              ) : (
+                currentJobCosts.map(cost => (
+                  <div key={cost.id} className="flex items-center justify-between p-3 bg-white border border-slate-100 rounded-lg group hover:border-slate-200 transition-all">
+                    <div className="flex items-center gap-3">
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${cost.type === JobCostType.MATERIAL ? 'bg-amber-50 text-amber-600' :
+                        cost.type === JobCostType.LABOUR ? 'bg-blue-50 text-blue-600' :
+                          'bg-purple-50 text-purple-600'
+                        }`}>
+                        {cost.type === JobCostType.MATERIAL ? <Tag size={14} /> :
+                          cost.type === JobCostType.LABOUR ? <Clock size={14} /> :
+                            <Receipt size={14} />}
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-slate-800">{cost.description}</p>
+                        <p className="text-[10px] text-slate-500">
+                          {cost.type === JobCostType.MATERIAL && `${cost.quantity} x ${settings.currency}${cost.unit_cost}`}
+                          {cost.type === JobCostType.LABOUR && `${cost.hours} hrs @ ${settings.currency}${cost.rate}/hr`}
+                          {cost.type === JobCostType.EXPENSE && 'General Expense'}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <p className="text-xs font-bold text-slate-900">{settings.currency}{cost.amount.toFixed(2)}</p>
+                      <button
+                        onClick={() => deleteJobCost(cost.id)}
+                        className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                        type="button"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="p-4 border-t border-slate-100 bg-slate-50 flex gap-3 flex-shrink-0">
+            <button onClick={onClose} className="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium rounded-lg transition-colors flex-1">
+              Close
             </button>
-          )}
+            {job.status === JobStatus.SCHEDULED && (
+              <button onClick={handleMarkComplete} className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg transition-colors flex items-center justify-center gap-2 flex-1 shadow-sm">
+                <CheckCircle size={18} /> Complete Job
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

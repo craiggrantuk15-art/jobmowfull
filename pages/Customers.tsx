@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useJobs } from '../context/JobContext';
-import { Job, PaymentStatus, JobStatus, CommunicationType, Communication } from '../types';
-import { Search, MapPin, Phone, Mail, Users, ArrowUpRight, PoundSterling, X, Calendar, Clock, CheckCircle, AlertCircle, Tag, MessageSquare, Mail as MailIcon, PhoneIncoming, Info, History, Edit2, Save, Plus } from 'lucide-react';
+import { Job, PaymentStatus, JobStatus, CommunicationType, Communication, Property } from '../types';
+import { Search, MapPin, Phone, Mail, Users, ArrowUpRight, PoundSterling, X, Calendar, Clock, CheckCircle, AlertCircle, Tag, MessageSquare, Mail as MailIcon, PhoneIncoming, Info, History, Edit2, Save, Plus, ExternalLink } from 'lucide-react';
 import PostcodeLookup from '../components/PostcodeLookup';
 import CustomerOnboardingWizard from '../components/CustomerOnboardingWizard';
 
@@ -24,10 +24,10 @@ interface CustomerMap {
 }
 
 const Customers: React.FC = () => {
-    const { jobs, customers, communications, addCommunication, updateCustomer, addCustomer, settings } = useJobs();
+    const { jobs, customers, properties, communications, addCommunication, updateCustomer, addCustomer, addProperty, updateProperty, settings } = useJobs();
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
-    const [activeSubTab, setActiveSubTab] = useState<'history' | 'communications'>('history');
+    const [activeSubTab, setActiveSubTab] = useState<'history' | 'communications' | 'properties'>('history');
 
     // Edit State
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -53,9 +53,17 @@ const Customers: React.FC = () => {
     const [commBody, setCommBody] = useState('');
     const [commJobId, setCommJobId] = useState<string>('');
 
+    // Property Management State
+    const [isAddPropertyModalOpen, setIsAddPropertyModalOpen] = useState(false);
+    const [newPropertyData, setNewPropertyData] = useState({
+        address: '',
+        postcode: '',
+        latitude: 0,
+        longitude: 0
+    });
+
     const allCustomers: AggregatedCustomer[] = useMemo(() => customers.map(customer => {
         // Find jobs for this customer
-        // Match by ID (preferred) or Name/Address (legacy/fallback)
         const customerJobs = jobs.filter(j =>
             j.customer_id === customer.id ||
             (j.customer_name === customer.name && j.address === customer.address)
@@ -97,16 +105,9 @@ const Customers: React.FC = () => {
         };
     }), [customers, jobs]);
 
-    // Fallback for "Ghost" customers (Jobs that don't have a customer record yet - e.g. from Mock Data or potential sync issues)
-    // We can create a temporary map of legacy customers from jobs to ensure none are hidden.
-    // Ideally, these should be migrated to real customers.
-    // For now, let's just use the real customers to encourage migration. 
-    // If we really need legacy support, we can union them.
-    // Given we wiped mock data, we should rely on real customers.
-
     const filteredCustomers = useMemo(() => allCustomers.filter(c =>
-        c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        c.address.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (c.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (c.address || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
         (c.email && c.email.toLowerCase().includes(searchTerm.toLowerCase()))
     ), [allCustomers, searchTerm]);
 
@@ -124,9 +125,13 @@ const Customers: React.FC = () => {
 
     const customerCommunications = useMemo(() => selectedCustomerId
         ? communications
-            .filter(c => c.customer_id === selectedCustomerId || (selectedCustomer && c.customer_id === `${selectedCustomer.name}-${selectedCustomer.address}`)) // Support legacy comms ID
+            .filter(c => c.customer_id === selectedCustomerId || (selectedCustomer && c.customer_id === `${selectedCustomer.name}-${selectedCustomer.address}`))
             .sort((a, b) => new Date(b.sent_at).getTime() - new Date(a.sent_at).getTime())
         : [], [selectedCustomerId, selectedCustomer, communications]);
+
+    const customerProperties = useMemo(() => selectedCustomerId
+        ? properties.filter(p => p.customer_id === selectedCustomerId)
+        : [], [selectedCustomerId, properties]);
 
     const handleOpenEdit = () => {
         if (selectedCustomer) {
@@ -157,16 +162,13 @@ const Customers: React.FC = () => {
                 setTimeout(() => setShowSuccess(false), 3000);
                 setIsEditModalOpen(false);
             } catch (err: any) {
-                setError(err.message || 'Failed to update customer. Please check your connection.');
-                // Auto-hide error after 5s
+                setError(err.message || 'Failed to update customer.');
                 setTimeout(() => setError(null), 5000);
             } finally {
                 setIsSaving(false);
             }
         }
     };
-
-
 
     const handleLogCommunication = async () => {
         if (selectedCustomerId && commBody.trim()) {
@@ -205,6 +207,29 @@ const Customers: React.FC = () => {
             case CommunicationType.SMS: return <MessageSquare size={14} className="text-emerald-500" />;
             case CommunicationType.CALL: return <PhoneIncoming size={14} className="text-purple-500" />;
             default: return <Info size={14} className="text-slate-400" />;
+        }
+    };
+
+    const handleAddProperty = async () => {
+        if (selectedCustomerId && newPropertyData.address) {
+            setIsSaving(true);
+            try {
+                await addProperty({
+                    customer_id: selectedCustomerId,
+                    address: newPropertyData.address,
+                    postcode: newPropertyData.postcode,
+                    latitude: newPropertyData.latitude,
+                    longitude: newPropertyData.longitude
+                });
+                setIsAddPropertyModalOpen(false);
+                setNewPropertyData({ address: '', postcode: '', latitude: 0, longitude: 0 });
+                setShowSuccess(true);
+                setTimeout(() => setShowSuccess(false), 3000);
+            } catch (err: any) {
+                setError('Failed to add property.');
+            } finally {
+                setIsSaving(false);
+            }
         }
     };
 
@@ -361,6 +386,16 @@ const Customers: React.FC = () => {
                                     >
                                         <Edit2 size={14} /> Edit Profile
                                     </button>
+                                    <button
+                                        onClick={() => {
+                                            const url = `${window.location.origin}/#/portal/${selectedCustomer.portal_token}`;
+                                            navigator.clipboard.writeText(url);
+                                            alert('Portal link copied to clipboard!');
+                                        }}
+                                        className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider"
+                                    >
+                                        <ExternalLink size={14} /> Copy Portal Link
+                                    </button>
                                 </div>
                                 <div className="flex items-center gap-3">
                                     <p className="text-slate-500 flex items-center gap-1.5 mt-1 text-sm">
@@ -371,7 +406,7 @@ const Customers: React.FC = () => {
                                             href={`https://www.google.com/maps?q=${selectedCustomer.latitude},${selectedCustomer.longitude}`}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1 hex-blue-50 text-[10px] font-bold text-blue-600 uppercase tracking-wider bg-blue-50 px-2 py-0.5 rounded border border-blue-100 mt-1"
+                                            className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 uppercase tracking-wider bg-blue-50 px-2 py-0.5 rounded border border-blue-100 mt-1"
                                         >
                                             <MapPin size={10} /> View Map
                                         </a>
@@ -431,7 +466,7 @@ const Customers: React.FC = () => {
                                 </div>
                             </div>
 
-                            {/* Tab System for History vs Communications */}
+                            {/* Tab System */}
                             <div className="flex items-center gap-6 border-b border-slate-100 mb-6">
                                 <button
                                     onClick={() => setActiveSubTab('history')}
@@ -446,6 +481,15 @@ const Customers: React.FC = () => {
                                     <span className="flex items-center gap-2">
                                         <MessageSquare size={16} /> Comm Log
                                         {customerCommunications.length > 0 && <span className="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full text-[10px]">{customerCommunications.length}</span>}
+                                    </span>
+                                </button>
+                                <button
+                                    onClick={() => setActiveSubTab('properties')}
+                                    className={`pb-2 text-sm font-bold transition-all border-b-2 ${activeSubTab === 'properties' ? 'border-lawn-600 text-lawn-700' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
+                                >
+                                    <span className="flex items-center gap-2">
+                                        <MapPin size={16} /> Properties
+                                        {customerProperties.length > 0 && <span className="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full text-[10px]">{customerProperties.length}</span>}
                                     </span>
                                 </button>
                             </div>
@@ -479,16 +523,18 @@ const Customers: React.FC = () => {
                                                     <span className="font-bold text-slate-900">{settings.currency}{job.price_quote}</span>
                                                 </div>
 
-                                                <div className="flex items-center gap-1">
-                                                    <Clock size={12} /> {job.duration_minutes} mins
-                                                </div>
-                                                <div className="flex items-center gap-1">
-                                                    <Tag size={12} /> {job.lawn_size}
+                                                <div className="flex items-center gap-3 text-xs text-slate-500">
+                                                    <div className="flex items-center gap-1">
+                                                        <Clock size={12} /> {job.duration_minutes} mins
+                                                    </div>
+                                                    <div className="flex items-center gap-1">
+                                                        <Tag size={12} /> {job.lawn_size}
+                                                    </div>
                                                 </div>
                                             </div>
 
                                             {job.notes && (
-                                                <div className="text-xs bg-slate-50 p-2 rounded text-slate-600 italic border border-slate-100">
+                                                <div className="text-xs bg-slate-50 p-2 rounded text-slate-600 italic border border-slate-100 mt-2">
                                                     "{job.notes}"
                                                 </div>
                                             )}
@@ -511,7 +557,7 @@ const Customers: React.FC = () => {
                                         </div>
                                     ))}
                                 </div>
-                            ) : (
+                            ) : activeSubTab === 'communications' ? (
                                 <div className="space-y-4 pb-4">
                                     {customerCommunications.length === 0 ? (
                                         <div className="text-center py-12 bg-slate-50 rounded-xl border border-slate-200 border-dashed">
@@ -546,15 +592,52 @@ const Customers: React.FC = () => {
                                                         <div className="mt-3 p-3 bg-slate-50 rounded-lg border border-slate-100/50">
                                                             <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-wrap">{comm.body}</p>
                                                         </div>
-                                                        {comm.job_id && (
-                                                            <div className="mt-3 flex items-center justify-between">
-                                                                <div className="flex items-center gap-1.5 text-[10px] font-bold text-lawn-600 bg-lawn-50 px-2 py-1 rounded-md">
-                                                                    <Tag size={10} /> Linked to Job #{comm.job_id.split('-')[0].toUpperCase()}
-                                                                </div>
-                                                                <button className="opacity-0 group-hover/comm:opacity-100 text-[10px] text-slate-400 hover:text-lawn-600 transition-all font-bold uppercase tracking-wider">
-                                                                    View Job
-                                                                </button>
-                                                            </div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="space-y-4 pb-4">
+                                    <div className="flex justify-between items-center mb-4">
+                                        <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wide">Property Portfolio</h4>
+                                        <button
+                                            onClick={() => setIsAddPropertyModalOpen(true)}
+                                            className="text-xs font-bold text-lawn-600 hover:text-lawn-700 flex items-center gap-1 bg-lawn-50 px-3 py-1.5 rounded-lg border border-lawn-100"
+                                        >
+                                            <Plus size={14} /> Add Property
+                                        </button>
+                                    </div>
+
+                                    {customerProperties.length === 0 ? (
+                                        <div className="text-center py-12 bg-slate-50 rounded-xl border border-slate-200 border-dashed">
+                                            <MapPin size={32} className="mx-auto text-slate-300 mb-2" />
+                                            <p className="text-slate-500 text-sm">No secondary properties found.</p>
+                                        </div>
+                                    ) : (
+                                        <div className="grid grid-cols-1 gap-3">
+                                            {customerProperties.map(prop => (
+                                                <div key={prop.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:border-slate-300 transition-all flex justify-between items-center group">
+                                                    <div className="flex items-start gap-3">
+                                                        <div className="p-2 bg-slate-50 text-slate-400 rounded-lg group-hover:bg-lawn-50 group-hover:text-lawn-600 transition-colors">
+                                                            <MapPin size={18} />
+                                                        </div>
+                                                        <div>
+                                                            <h5 className="text-sm font-bold text-slate-900">{prop.address}</h5>
+                                                            <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">{prop.postcode}</p>
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex items-center gap-2">
+                                                        {prop.latitude && prop.longitude && (
+                                                            <a
+                                                                href={`https://www.google.com/maps?q=${prop.latitude},${prop.longitude}`}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                                            >
+                                                                <ArrowUpRight size={16} />
+                                                            </a>
                                                         )}
                                                     </div>
                                                 </div>
@@ -566,8 +649,7 @@ const Customers: React.FC = () => {
                         </div>
                     </div>
                 </div>
-            )
-            }
+            )}
 
             {/* Onboarding Wizard */}
             <CustomerOnboardingWizard
@@ -576,204 +658,272 @@ const Customers: React.FC = () => {
             />
 
             {/* Edit Customer Modal */}
-            {
-                isEditModalOpen && (
-                    <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center z-[70] p-0 sm:p-4 animate-in fade-in duration-200">
-                        <div className="bg-white rounded-none sm:rounded-xl max-w-md w-full h-full sm:h-auto shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col">
-                            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
-                                <h3 className="text-lg font-bold text-slate-800">Edit Customer Profile</h3>
-                                <button onClick={() => setIsEditModalOpen(false)} className="text-slate-400 hover:text-slate-600">
-                                    <X size={20} />
-                                </button>
-                            </div>
-                            <form onSubmit={handleSaveEdit} className="p-4 md:p-6 space-y-4 flex-1 overflow-y-auto">
-                                <div className="space-y-1">
-                                    <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Full Name</label>
-                                    <input
-                                        type="text"
-                                        required
-                                        className="w-full px-3 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-lawn-100 focus:border-lawn-400 transition-all"
-                                        value={editFormData.name}
-                                        onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
-                                    />
-                                </div>
-
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div className="space-y-1">
-                                        <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Email</label>
-                                        <input
-                                            type="email"
-                                            className="w-full px-3 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-lawn-100 focus:border-lawn-400 transition-all"
-                                            value={editFormData.email}
-                                            onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Phone</label>
-                                        <input
-                                            type="tel"
-                                            className="w-full px-3 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-lawn-100 focus:border-lawn-400 transition-all"
-                                            value={editFormData.phone}
-                                            onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="space-y-1">
-                                    <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Address</label>
-                                    <input
-                                        type="text"
-                                        required
-                                        className="w-full px-3 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-lawn-100 focus:border-lawn-400 transition-all"
-                                        value={editFormData.address}
-                                        onChange={(e) => setEditFormData({ ...editFormData, address: e.target.value })}
-                                    />
-                                    <p className="text-[10px] text-slate-400 italic mt-1">Changing the address will update it for all associated jobs.</p>
-                                </div>
-
-                                <div className="pt-4 flex gap-3">
-                                    <button
-                                        type="button"
-                                        onClick={() => setIsEditModalOpen(false)}
-                                        className="flex-1 py-2 text-slate-600 hover:bg-slate-50 rounded-lg text-sm font-medium transition-colors"
-                                    >
-                                        Cancel
-                                    </button>
-                                    <button
-                                        type="submit"
-                                        disabled={isSaving}
-                                        className={`flex-1 py-2 bg-lawn-600 text-white rounded-lg text-sm font-bold hover:bg-lawn-700 transition-colors shadow-md flex items-center justify-center gap-2 ${isSaving ? 'opacity-70 cursor-not-allowed' : ''}`}
-                                    >
-                                        {isSaving ? (
-                                            <>
-                                                <History size={16} className="animate-spin" />
-                                                Saving...
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Save size={16} /> Save Changes
-                                            </>
-                                        )}
-                                    </button>
-                                </div>
-                            </form>
+            {isEditModalOpen && (
+                <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center z-[70] p-0 sm:p-4 animate-in fade-in duration-200">
+                    <div className="bg-white rounded-none sm:rounded-xl max-w-md w-full h-full sm:h-auto shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col">
+                        <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+                            <h3 className="text-lg font-bold text-slate-800">Edit Customer Profile</h3>
+                            <button onClick={() => setIsEditModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+                                <X size={20} />
+                            </button>
                         </div>
-                    </div>
-                )
-            }
-
-            {/* Log Communication Modal */}
-            {
-                isLogCommModalOpen && (
-                    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[80] p-0 sm:p-4 animate-in fade-in duration-200">
-                        <div className="bg-white rounded-none sm:rounded-2xl max-w-lg w-full h-full sm:h-auto shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300 flex flex-col">
-                            {/* Header */}
-                            <div className="px-6 py-5 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
-                                <div className="flex items-center gap-3">
-                                    <div className="p-2 bg-slate-900 text-white rounded-lg shadow-sm">
-                                        <MessageSquare size={20} />
-                                    </div>
-                                    <h3 className="text-lg font-bold text-slate-900 tracking-tight">Log Communication</h3>
-                                </div>
-                                <button onClick={() => setIsLogCommModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-all">
-                                    <X size={20} />
-                                </button>
+                        <form onSubmit={handleSaveEdit} className="p-4 md:p-6 space-y-4 flex-1 overflow-y-auto">
+                            <div className="space-y-1">
+                                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Full Name</label>
+                                <input
+                                    type="text"
+                                    required
+                                    className="w-full px-3 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-lawn-100 focus:border-lawn-400 transition-all"
+                                    value={editFormData.name}
+                                    onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+                                />
                             </div>
 
-                            <div className="p-6 md:p-8 space-y-6 flex-1 overflow-y-auto">
-                                {/* Comm Type Selector */}
-                                <div className="grid grid-cols-4 gap-2">
-                                    {(Object.values(CommunicationType) as CommunicationType[]).filter(t => t !== CommunicationType.SYSTEM).map((type) => (
-                                        <button
-                                            key={type}
-                                            type="button"
-                                            onClick={() => setCommType(type)}
-                                            className={`flex flex-col items-center gap-2 p-3 rounded-xl border transition-all ${commType === type
-                                                ? 'border-slate-900 bg-slate-900 text-white shadow-md'
-                                                : 'border-slate-100 bg-slate-50 text-slate-500 hover:border-slate-200'
-                                                }`}
-                                        >
-                                            <div className={commType === type ? 'text-white' : ''}>
-                                                {getCommIcon(type)}
-                                            </div>
-                                            <span className="text-[10px] font-bold uppercase tracking-wider">{type}</span>
-                                        </button>
-                                    ))}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className="space-y-1">
+                                    <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Email</label>
+                                    <input
+                                        type="email"
+                                        className="w-full px-3 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-lawn-100 focus:border-lawn-400 transition-all"
+                                        value={editFormData.email}
+                                        onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+                                    />
                                 </div>
-
-                                <div className="space-y-4">
-                                    <div className="space-y-1.5">
-                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Subject</label>
-                                        <input
-                                            type="text"
-                                            className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-4 focus:ring-slate-900/5 focus:border-slate-900 transition-all text-sm"
-                                            placeholder="e.g. Discussed pricing for Spring cleanup"
-                                            value={commSubject}
-                                            onChange={(e) => setCommSubject(e.target.value)}
-                                        />
-                                    </div>
-
-                                    <div className="space-y-1.5">
-                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Detail / Personal Notes</label>
-                                        <textarea
-                                            className="w-full h-32 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-4 focus:ring-slate-900/5 focus:border-slate-900 transition-all text-sm resize-none"
-                                            placeholder="What was discussed?"
-                                            value={commBody}
-                                            onChange={(e) => setCommBody(e.target.value)}
-                                        />
-                                    </div>
-
-                                    <div className="space-y-1.5">
-                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Link to Job (Optional)</label>
-                                        <select
-                                            className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-4 focus:ring-slate-900/5 focus:border-slate-900 transition-all text-sm cursor-pointer"
-                                            value={commJobId}
-                                            onChange={(e) => setCommJobId(e.target.value)}
-                                        >
-                                            <option value="">No linked job</option>
-                                            {customerHistory.map(job => (
-                                                <option key={job.id} value={job.id}>
-                                                    #{job.id.split('-')[0].toUpperCase()} - {job.frequency} ({job.status})
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
+                                <div className="space-y-1">
+                                    <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Phone</label>
+                                    <input
+                                        type="tel"
+                                        className="w-full px-3 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-lawn-100 focus:border-lawn-400 transition-all"
+                                        value={editFormData.phone}
+                                        onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
+                                    />
                                 </div>
                             </div>
 
-                            {/* Footer */}
-                            <div className="p-6 bg-slate-50/50 border-t border-slate-100 flex gap-3">
+                            <div className="space-y-1">
+                                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Address</label>
+                                <input
+                                    type="text"
+                                    required
+                                    className="w-full px-3 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-lawn-100 focus:border-lawn-400 transition-all"
+                                    value={editFormData.address}
+                                    onChange={(e) => setEditFormData({ ...editFormData, address: e.target.value })}
+                                />
+                                <p className="text-[10px] text-slate-400 italic mt-1">Changing the address will update it for all associated jobs.</p>
+                            </div>
+
+                            <div className="pt-4 flex gap-3">
                                 <button
                                     type="button"
-                                    onClick={() => setIsLogCommModalOpen(false)}
-                                    className="flex-1 py-3 text-slate-600 hover:bg-slate-200/50 rounded-xl text-sm font-bold transition-all"
+                                    onClick={() => setIsEditModalOpen(false)}
+                                    className="flex-1 py-2 text-slate-600 hover:bg-slate-50 rounded-lg text-sm font-medium transition-colors"
                                 >
-                                    Discard
+                                    Cancel
                                 </button>
                                 <button
-                                    onClick={handleLogCommunication}
-                                    disabled={isSaving || !commBody.trim()}
-                                    className={`flex-1 py-3 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all shadow-lg flex items-center justify-center gap-2 ${isSaving || !commBody.trim() ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.98]'}`}
+                                    type="submit"
+                                    disabled={isSaving}
+                                    className={`flex-1 py-2 bg-lawn-600 text-white rounded-lg text-sm font-bold hover:bg-lawn-700 transition-colors shadow-md flex items-center justify-center gap-2 ${isSaving ? 'opacity-70 cursor-not-allowed' : ''}`}
                                 >
                                     {isSaving ? (
                                         <>
-                                            <History size={18} className="animate-spin" />
-                                            Saving Record...
+                                            <History size={16} className="animate-spin" />
+                                            Saving...
                                         </>
                                     ) : (
                                         <>
-                                            <Save size={18} /> Save Interaction
+                                            <Save size={16} /> Save Changes
                                         </>
                                     )}
                                 </button>
                             </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Log Communication Modal */}
+            {isLogCommModalOpen && (
+                <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[80] p-0 sm:p-4 animate-in fade-in duration-200">
+                    <div className="bg-white rounded-none sm:rounded-2xl max-w-lg w-full h-full sm:h-auto shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300 flex flex-col">
+                        <div className="px-6 py-5 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-slate-900 text-white rounded-lg shadow-sm">
+                                    <MessageSquare size={20} />
+                                </div>
+                                <h3 className="text-lg font-bold text-slate-900 tracking-tight">Log Communication</h3>
+                            </div>
+                            <button onClick={() => setIsLogCommModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-all">
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        <div className="p-6 md:p-8 space-y-6 flex-1 overflow-y-auto">
+                            <div className="grid grid-cols-4 gap-2">
+                                {(Object.values(CommunicationType) as CommunicationType[]).filter(t => t !== CommunicationType.SYSTEM).map((type) => (
+                                    <button
+                                        key={type}
+                                        type="button"
+                                        onClick={() => setCommType(type)}
+                                        className={`flex flex-col items-center gap-2 p-3 rounded-xl border transition-all ${commType === type
+                                            ? 'border-slate-900 bg-slate-900 text-white shadow-md'
+                                            : 'border-slate-100 bg-slate-50 text-slate-500 hover:border-slate-200'
+                                            }`}
+                                    >
+                                        <div>
+                                            {getCommIcon(type)}
+                                        </div>
+                                        <span className="text-[10px] font-bold uppercase tracking-wider">{type}</span>
+                                    </button>
+                                ))}
+                            </div>
+
+                            <div className="space-y-4">
+                                <div className="space-y-1.5">
+                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Subject</label>
+                                    <input
+                                        type="text"
+                                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-4 focus:ring-slate-900/5 focus:border-slate-900 transition-all text-sm"
+                                        placeholder="e.g. Discussed pricing for Spring cleanup"
+                                        value={commSubject}
+                                        onChange={(e) => setCommSubject(e.target.value)}
+                                    />
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Detail / Personal Notes</label>
+                                    <textarea
+                                        className="w-full h-32 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-4 focus:ring-slate-900/5 focus:border-slate-900 transition-all text-sm resize-none"
+                                        placeholder="What was discussed?"
+                                        value={commBody}
+                                        onChange={(e) => setCommBody(e.target.value)}
+                                    />
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Link to Job (Optional)</label>
+                                    <select
+                                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-4 focus:ring-slate-900/5 focus:border-slate-900 transition-all text-sm cursor-pointer"
+                                        value={commJobId}
+                                        onChange={(e) => setCommJobId(e.target.value)}
+                                    >
+                                        <option value="">No linked job</option>
+                                        {customerHistory.map(job => (
+                                            <option key={job.id} value={job.id}>
+                                                #{job.id.split('-')[0].toUpperCase()} - {job.frequency} ({job.status})
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="p-6 bg-slate-50/50 border-t border-slate-100 flex gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setIsLogCommModalOpen(false)}
+                                className="flex-1 py-3 text-slate-600 hover:bg-slate-200/50 rounded-xl text-sm font-bold transition-all"
+                            >
+                                Discard
+                            </button>
+                            <button
+                                onClick={handleLogCommunication}
+                                disabled={isSaving || !commBody.trim()}
+                                className={`flex-1 py-3 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all shadow-lg flex items-center justify-center gap-2 ${isSaving || !commBody.trim() ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.98]'}`}
+                            >
+                                {isSaving ? (
+                                    <>
+                                        <History size={18} className="animate-spin" />
+                                        Saving Record...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Save size={18} /> Save Record
+                                    </>
+                                )}
+                            </button>
                         </div>
                     </div>
-                )
-            }
+                </div>
+            )}
 
+            {/* Add Property Modal */}
+            {isAddPropertyModalOpen && (
+                <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[90] p-0 sm:p-4 animate-in fade-in duration-200">
+                    <div className="bg-white rounded-none sm:rounded-2xl max-w-lg w-full h-full sm:h-auto shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300 flex flex-col">
+                        <div className="px-6 py-5 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-lawn-600 text-white rounded-lg shadow-sm">
+                                    <MapPin size={20} />
+                                </div>
+                                <h3 className="text-lg font-bold text-slate-900 tracking-tight">Add New Property</h3>
+                            </div>
+                            <button onClick={() => setIsAddPropertyModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-all">
+                                <X size={20} />
+                            </button>
+                        </div>
 
-        </div >
+                        <div className="p-6 md:p-8 space-y-6 flex-1 overflow-y-auto">
+                            <PostcodeLookup
+                                onAddressSelected={(address, postcode, lat, lng) => {
+                                    setNewPropertyData({ address, postcode, latitude: lat || 0, longitude: lng || 0 });
+                                }}
+                            />
+
+                            <div className="space-y-4">
+                                <div className="space-y-1.5">
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Verified Address</label>
+                                    <textarea
+                                        rows={2}
+                                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-4 focus:ring-lawn-100 focus:border-lawn-500 transition-all text-sm resize-none"
+                                        placeholder="Select an address above or enter manually..."
+                                        value={newPropertyData.address}
+                                        onChange={(e) => setNewPropertyData({ ...newPropertyData, address: e.target.value })}
+                                    />
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Postcode</label>
+                                    <input
+                                        type="text"
+                                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-4 focus:ring-lawn-100 focus:border-lawn-500 transition-all text-sm"
+                                        placeholder="e.g. SW1A 1AA"
+                                        value={newPropertyData.postcode}
+                                        onChange={(e) => setNewPropertyData({ ...newPropertyData, postcode: e.target.value })}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="p-6 bg-slate-50/50 border-t border-slate-100 flex gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setIsAddPropertyModalOpen(false)}
+                                className="flex-1 py-3 text-slate-600 hover:bg-slate-200/50 rounded-xl text-sm font-bold transition-all"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleAddProperty}
+                                disabled={isSaving || !newPropertyData.address}
+                                className={`flex-1 py-3 bg-lawn-600 text-white rounded-xl text-sm font-bold hover:bg-lawn-700 transition-all shadow-lg flex items-center justify-center gap-2 ${isSaving || !newPropertyData.address ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.98]'}`}
+                            >
+                                {isSaving ? (
+                                    <>
+                                        <History size={18} className="animate-spin" />
+                                        Adding...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Save size={18} /> Save Property
+                                    </>
+                                )}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
     );
 };
 

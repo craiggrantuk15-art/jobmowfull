@@ -49,9 +49,9 @@ const adminGroups = [
 /* ─── Frontend (customer-facing) nav links ─── */
 const frontendLinks = [
   { label: 'Features', path: '/features' },
+  { label: 'Live Demo', path: '/demo' },
   { label: 'About', path: '/about' },
   { label: 'Contact', path: '/contact' },
-  { label: 'Book a Demo', path: '/book' },
 ];
 
 /* ─── Dropdown component ─── */
@@ -126,7 +126,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const { settings, loading: jobsLoading } = useJobs();
   const overlayRef = useRef<HTMLDivElement>(null);
 
-  const isCustomerView = location.pathname === '/' || location.pathname === '/book' || location.pathname === '/login' || location.pathname === '/features' || location.pathname === '/docs' || location.pathname === '/pricing' || location.pathname === '/contact' || location.pathname === '/legal' || location.pathname === '/help' || location.pathname.startsWith('/help/article') || location.pathname === '/status' || location.pathname === '/about' || location.pathname.startsWith('/toolkit') || location.pathname.startsWith('/founders');
+  const isCustomerView = location.pathname === '/' || location.pathname === '/book' || location.pathname === '/demo' || location.pathname === '/login' || location.pathname === '/features' || location.pathname === '/docs' || location.pathname === '/pricing' || location.pathname === '/contact' || location.pathname === '/legal' || location.pathname === '/help' || location.pathname.startsWith('/help/article') || location.pathname === '/status' || location.pathname === '/about' || location.pathname.startsWith('/toolkit') || location.pathname.startsWith('/founders');
   const isSuperAdmin = user?.email && SUPER_ADMIN_EMAILS.map(e => e.toLowerCase()).includes(user.email.toLowerCase());
   const showOnboarding = !isCustomerView && user && !isSuperAdmin && !jobsLoading && !settings.onboardingCompleted;
 

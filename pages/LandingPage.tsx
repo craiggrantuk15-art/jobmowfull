@@ -50,7 +50,7 @@ const LandingPage: React.FC = () => {
                             Start Your Free Trial <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
                         </Link>
                         <Link
-                            to="/book"
+                            to="/demo"
                             className="w-full sm:w-auto px-10 py-5 bg-white text-slate-600 font-bold rounded-2xl border-2 border-slate-100 hover:border-slate-200 hover:bg-slate-50 transition-all flex items-center justify-center gap-3"
                         >
                             Live Demo <div className="w-2 h-2 rounded-full bg-lawn-500 animate-pulse"></div>
@@ -94,9 +94,9 @@ const LandingPage: React.FC = () => {
 
                             <div className="space-y-8">
                                 {[
-                                    { title: "One-Click Scheduling", desc: "Our intuitive calendar lets you move jobs around and optimize routes with simple drag-and-drop actions.", icon: <Calendar className="text-lawn-600" /> },
-                                    { title: "Real-time Profit Heatmaps", desc: "Visualize exactly where your most profitable jobs are located across the city in real-time.", icon: <TrendingUp className="text-emerald-600" /> },
-                                    { title: "Automated Customer SMS", desc: "Keep your clients in the loop with automated arrival notifications and after-care instructions.", icon: <MessageSquare className="text-blue-600" /> }
+                                    { title: "One-Click Scheduling & Recurrence", desc: "Our intuitive calendar lets you move jobs around, set up recurring visits, and optimize routes with simple drag-and-drop actions.", icon: <Calendar className="text-lawn-600" /> },
+                                    { title: "Real-time Profit Heatmaps & Costing", desc: "Track exact job costs and visualize exactly where your most profitable jobs are located across the city in real-time.", icon: <TrendingUp className="text-emerald-600" /> },
+                                    { title: "24/7 Client Portal", desc: "Give customers a premium self-serve portal to view quotes, requests, and past invoices without calling you.", icon: <Globe className="text-blue-600" /> }
                                 ].map((item, idx) => (
                                     <div key={idx} className="flex gap-6 group">
                                         <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center shrink-0 group-hover:bg-lawn-50 group-hover:text-lawn-600 transition-colors">
@@ -200,9 +200,15 @@ const LandingPage: React.FC = () => {
                         },
                         {
                             title: "Business Intelligence",
-                            description: "Real-time dashboards showing profit heatmaps, expense ratios, and revenue forecasts.",
+                            description: "Real-time dashboards showing profit heatmaps, exact job costing, and revenue forecasts.",
                             icon: <LayoutDashboard className="text-indigo-600" />,
                             color: "bg-indigo-50"
+                        },
+                        {
+                            title: "Multi-Property CRM",
+                            description: "Easily manage customers with multiple properties, all from a unified and clean interface.",
+                            icon: <Globe className="text-slate-600" />,
+                            color: "bg-slate-50"
                         }
                     ].map((feature, idx) => (
                         <div key={idx} className="group p-8 rounded-[2rem] bg-white border border-slate-100 hover:border-lawn-200 hover:shadow-2xl hover:shadow-lawn-100/50 transition-all duration-500">
