@@ -115,8 +115,7 @@ Always format currency using ${context.settings.currency}.`
     return response.text || "I couldn't analyze that.";
   } catch (error: any) {
     console.error("Copilot Error:", error);
-    const errorMessage = error?.message || "Unknown error";
-    return `Analysis Error: ${errorMessage.substring(0, 100)}${errorMessage.length > 100 ? '...' : ''}. Please check VITE_GEMINI_API_KEY.`;
+    return "I'm having trouble analyzing the data right now. Please try again later.";
   }
 };
 
