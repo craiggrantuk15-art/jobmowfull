@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useJobs } from '../context/JobContext';
 import { generateUUID } from '../utils';
 import { JobStatus, Job, LawnSize, Frequency } from '../types';
@@ -44,12 +44,14 @@ const Jobs: React.FC = () => {
         scheduledDate: new Date().toISOString().split('T')[0]
     });
 
-    const filteredJobs = jobs
-        .filter(j => statusFilter === 'ALL' ? true : j.status === statusFilter)
-        .filter(j =>
-            (j.customer_name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
-            (j.address?.toLowerCase() || '').includes(searchTerm.toLowerCase())
-        );
+    const filteredJobs = useMemo(() => {
+        return jobs
+            .filter(j => statusFilter === 'ALL' ? true : j.status === statusFilter)
+            .filter(j =>
+                (j.customer_name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+                (j.address?.toLowerCase() || '').includes(searchTerm.toLowerCase())
+            );
+    }, [jobs, statusFilter, searchTerm]);
 
     const getDaysInMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
     const getFirstDayOfMonth = (date: Date) => {

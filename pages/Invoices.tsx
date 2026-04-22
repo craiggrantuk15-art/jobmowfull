@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useJobs } from '../context/JobContext';
 import { JobStatus, PaymentStatus, Job } from '../types';
 import InvoiceModal from '../components/InvoiceModal';
@@ -11,18 +11,19 @@ const Invoices: React.FC = () => {
     const [searchTerm, setSearchTerm] = useState('');
 
     // Filter jobs: Must be COMPLETED
-    const completedJobs = jobs.filter(j => j.status === JobStatus.COMPLETED);
-
-    const filteredJobs = completedJobs
-        .filter(j =>
-            activeTab === 'unpaid'
-                ? j.payment_status === PaymentStatus.UNPAID
-                : j.payment_status === PaymentStatus.PAID
-        )
-        .filter(j =>
-            j.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            j.address.toLowerCase().includes(searchTerm.toLowerCase())
-        );
+    const completedJobs = useMemo(() => jobs.filter(j => j.status === JobStatus.COMPLETED), [jobs]);
+    const filteredJobs = useMemo(() => {
+        return completedJobs
+            .filter(j =>
+                activeTab === 'unpaid'
+                    ? j.payment_status === PaymentStatus.UNPAID
+                    : j.payment_status === PaymentStatus.PAID
+            )
+            .filter(j =>
+                j.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                j.address.toLowerCase().includes(searchTerm.toLowerCase())
+            );
+    }, [completedJobs, activeTab, searchTerm]);
 
     const totalOutstanding = completedJobs
         .filter(j => j.payment_status === PaymentStatus.UNPAID)

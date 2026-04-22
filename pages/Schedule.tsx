@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { JobStatus, Job } from '../types';
 import { optimizeRoute, generateETAMessage, generateRainDelayMessage } from '../services/geminiService';
 import { useJobs } from '../context/JobContext';
@@ -19,8 +19,8 @@ const Schedule: React.FC = () => {
     const [view, setView] = useState<'day' | 'week' | '2-week' | 'month'>('day');
     const [currentDate, setCurrentDate] = useState(new Date());
 
-    const scheduledJobs = jobs.filter(j => j.status === JobStatus.SCHEDULED);
-    const pendingJobs = jobs.filter(j => j.status === JobStatus.PENDING);
+    const scheduledJobs = useMemo(() => jobs.filter(j => j.status === JobStatus.SCHEDULED), [jobs]);
+    const pendingJobs = useMemo(() => jobs.filter(j => j.status === JobStatus.PENDING), [jobs]);
 
     const [isOptimizing, setIsOptimizing] = useState(false);
     const [optimizationReasoning, setOptimizationReasoning] = useState<string | null>(null);
