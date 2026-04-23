@@ -284,10 +284,10 @@ const Jobs: React.FC = () => {
                             {currentMonth.toLocaleDateString('en-UK', { month: 'long', year: 'numeric' })}
                         </h2>
                         <div className="flex items-center gap-2">
-                            <button onClick={prevMonth} className="p-2 hover:bg-slate-200 rounded-lg text-slate-600">
+                            <button onClick={prevMonth} aria-label="Previous Month" title="Previous Month" className="p-2 hover:bg-slate-200 rounded-lg text-slate-600">
                                 <ChevronLeft size={20} />
                             </button>
-                            <button onClick={nextMonth} className="p-2 hover:bg-slate-200 rounded-lg text-slate-600">
+                            <button onClick={nextMonth} aria-label="Next Month" title="Next Month" className="p-2 hover:bg-slate-200 rounded-lg text-slate-600">
                                 <ChevronRight size={20} />
                             </button>
                         </div>
@@ -314,7 +314,7 @@ const Jobs: React.FC = () => {
                     <div className="bg-white rounded-xl max-w-lg w-full shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
                         <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center sticky top-0">
                             <h3 className="text-lg font-bold text-slate-800">Add New Job</h3>
-                            <button onClick={() => setIsAddModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+                            <button onClick={() => setIsAddModalOpen(false)} aria-label="Close modal" title="Close modal" className="text-slate-400 hover:text-slate-600">
                                 <XCircle size={20} />
                             </button>
                         </div>
