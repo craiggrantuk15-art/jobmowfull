@@ -39,76 +39,87 @@ const Dashboard: React.FC = () => {
   };
 
   // Calculate 7-day revenue data
+  // ⚡ Bolt Performance Optimization:
+  // Replaced O(N*M) jobs.filter().reduce() inside the daily loop with a single pass over jobs
   const revenueChartData = useMemo(() => {
     const days = 7;
     const data = [];
     const today = new Date();
 
+    // Pre-calculate date strings and initialize revenue map
+    const dateMap = new Map();
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(d.getDate() - i);
       const dateStr = d.toISOString().split('T')[0];
-
-      const dailyRevenue = jobs
-        .filter(j =>
-          j.status === JobStatus.COMPLETED &&
-          j.payment_status === PaymentStatus.PAID &&
-          j.completed_date?.startsWith(dateStr)
-        )
-        .reduce((sum, j) => sum + j.price_quote, 0);
-
-      data.push({
+      dateMap.set(dateStr, {
         name: d.toLocaleDateString('en-GB', { weekday: 'short' }),
-        revenue: dailyRevenue,
+        revenue: 0,
         rawDate: dateStr
       });
     }
-    return data;
+
+    // Single pass over jobs
+    for (const j of jobs) {
+      if (j.status === JobStatus.COMPLETED && j.payment_status === PaymentStatus.PAID && j.completed_date) {
+        const datePrefix = j.completed_date.substring(0, 10);
+        const entry = dateMap.get(datePrefix);
+        if (entry) {
+          entry.revenue += j.price_quote;
+        }
+      }
+    }
+
+    return Array.from(dateMap.values());
   }, [jobs]);
 
   // Calculate revenue trend (last 7 days vs previous 7 days)
+  // ⚡ Bolt Performance Optimization:
+  // Combined two filter().reduce() chains into a single pass
   const revenueTrend = useMemo(() => {
-    const today = new Date();
-    const last7DaysTotal = jobs
-      .filter(j => {
-        if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) return false;
-        const jobDate = new Date(j.completed_date);
-        const diffDays = (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24);
-        return diffDays >= 0 && diffDays < 7;
-      })
-      .reduce((sum, j) => sum + j.price_quote, 0);
+    const today = new Date().getTime();
+    let last7DaysTotal = 0;
+    let prev7DaysTotal = 0;
 
-    const prev7DaysTotal = jobs
-      .filter(j => {
-        if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) return false;
-        const jobDate = new Date(j.completed_date);
-        const diffDays = (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24);
-        return diffDays >= 7 && diffDays < 14;
-      })
-      .reduce((sum, j) => sum + j.price_quote, 0);
+    for (const j of jobs) {
+      if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) continue;
+
+      const jobDate = new Date(j.completed_date).getTime();
+      const diffDays = (today - jobDate) / (1000 * 3600 * 24);
+
+      if (diffDays >= 0 && diffDays < 7) {
+        last7DaysTotal += j.price_quote;
+      } else if (diffDays >= 7 && diffDays < 14) {
+        prev7DaysTotal += j.price_quote;
+      }
+    }
 
     if (prev7DaysTotal === 0) return last7DaysTotal > 0 ? 100 : 0;
     return ((last7DaysTotal - prev7DaysTotal) / prev7DaysTotal) * 100;
   }, [jobs]);
 
   // Calculate weekly profit (last 7 days)
+  // ⚡ Bolt Performance Optimization:
+  // Replaced intermediate arrays from filter() with direct accumulation
   const weeklyMetrics = useMemo(() => {
-    const today = new Date();
-    const last7DaysJobs = jobs.filter(j => {
-      if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) return false;
-      const jobDate = new Date(j.completed_date);
-      const diffDays = (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24);
-      return diffDays >= 0 && diffDays < 7;
-    });
+    const today = new Date().getTime();
+    let weeklyRevenue = 0;
+    let weeklyExpenses = 0;
 
-    const last7DaysExpenses = expenses.filter(e => {
-      const expDate = new Date(e.date);
-      const diffDays = (today.getTime() - expDate.getTime()) / (1000 * 3600 * 24);
-      return diffDays >= 0 && diffDays < 7;
-    });
+    for (const j of jobs) {
+      if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) continue;
+      const diffDays = (today - new Date(j.completed_date).getTime()) / (1000 * 3600 * 24);
+      if (diffDays >= 0 && diffDays < 7) {
+        weeklyRevenue += j.price_quote;
+      }
+    }
 
-    const weeklyRevenue = last7DaysJobs.reduce((sum, j) => sum + j.price_quote, 0);
-    const weeklyExpenses = last7DaysExpenses.reduce((sum, e) => sum + e.amount, 0);
+    for (const e of expenses) {
+      const diffDays = (today - new Date(e.date).getTime()) / (1000 * 3600 * 24);
+      if (diffDays >= 0 && diffDays < 7) {
+        weeklyExpenses += e.amount;
+      }
+    }
 
     return {
       revenue: weeklyRevenue,
@@ -175,18 +186,26 @@ const Dashboard: React.FC = () => {
 
   // Monthly Revenue Goal (Example: £5000)
   const monthlyRevenueGoal = settings?.monthlyGoal || 5000;
+
+  // ⚡ Bolt Performance Optimization:
+  // Replaced filter().reduce() chain with single loop accumulation
   const monthlyRevenue = useMemo(() => {
     const startOfMonth = new Date();
     startOfMonth.setDate(1);
     startOfMonth.setHours(0, 0, 0, 0);
+    const startOfMonthTime = startOfMonth.getTime();
 
-    return jobs
-      .filter(j =>
+    let total = 0;
+    for (const j of jobs) {
+      if (
         j.status === JobStatus.COMPLETED &&
         j.payment_status === PaymentStatus.PAID &&
-        j.completed_date && new Date(j.completed_date) >= startOfMonth
-      )
-      .reduce((sum, j) => sum + j.price_quote, 0);
+        j.completed_date && new Date(j.completed_date).getTime() >= startOfMonthTime
+      ) {
+        total += j.price_quote;
+      }
+    }
+    return total;
   }, [jobs]);
 
   const goalProgress = Math.min(100, (monthlyRevenue / monthlyRevenueGoal) * 100);
