@@ -1,0 +1,3 @@
+## 2025-02-28 - Icon-Only Button Accessibility Pattern
+**Learning:** Found multiple instances of icon-only buttons (like calendar navigation, modal close buttons, and delete actions) missing `aria-label` or `title` attributes. This makes navigation significantly harder for screen-reader users and reduces overall accessibility.
+**Action:** Always ensure any button containing only an icon (e.g., `<ChevronLeft>`, `<XCircle>`, `<Trash2>`) includes a descriptive `aria-label` and `title` to explain its function to assistive technologies and provide a tooltip for mouse users.
