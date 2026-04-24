@@ -1,0 +1,4 @@
+## 2025-04-24 - DoS Risk via Permissive Public-Insert Policies
+**Vulnerability:** The public `support_tickets` table had an overly permissive RLS policy `WITH CHECK (true)`, allowing unvalidated insertion. This presented a spam and DoS risk if a user spammed the table with large payloads or invalid statuses. Additionally, `Contact.tsx` was leaking database schema errors directly to the user interface.
+**Learning:** Publicly accessible endpoints (even via RLS) without built-in constraints or database-level validation can be exploited to bypass application-level sanitization, especially when error handling leaks internal details.
+**Prevention:** For tables open to anonymous or public insertion, strictly enforce expected data patterns directly in the RLS policies (e.g., email format matching, strict enums, max length limitations). Always fail securely in UI catch blocks and avoid rendering raw backend error messages (`err.message`).

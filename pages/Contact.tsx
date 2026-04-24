@@ -52,7 +52,8 @@ const Contact: React.FC = () => {
             setSubmitted(true);
         } catch (err: any) {
             console.error('Error submitting ticket:', err);
-            setError(err.message || 'Failed to send message. Please try again.');
+            // Sentinel: Fail securely - don't leak database/RLS error details to user
+            setError('Failed to send message. Please verify your details and try again.');
         } finally {
             setLoading(false);
         }
