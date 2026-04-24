@@ -1,0 +1,3 @@
+## 2024-04-24 - O(n) Redundant Array Iterations in Large Datasets
+**Learning:** React contexts processing large datasets (like `jobs` in `JobContext`) can introduce significant performance bottlenecks if they repeatedly iterate over the entire array for different derived metrics using chained `.filter()` and `.reduce()` calls. This leads to an O(k*n) iteration pattern (where k is the number of filters/reduces) which slows down rendering.
+**Action:** When calculating multiple statistics or derivations from a single large array within a `useMemo` block, combine all condition checks into a single `for` or `for...of` loop to ensure a single O(n) pass over the data.
