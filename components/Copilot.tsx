@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useJobs } from '../context/JobContext';
 import { generateUUID } from '../utils';
 import { askBusinessCopilot } from '../services/geminiService';
-import { MessageSquare, X, Send, Sparkles, Bot, Calendar, DollarSign } from 'lucide-react';
+import { MessageSquare, X, Send, Sparkles, Bot, Calendar, DollarSign, Trash2 } from 'lucide-react';
 
 interface Message {
   id: string;
@@ -151,12 +151,14 @@ const Copilot: React.FC = () => {
             onClick={clearHistory}
             className="p-1.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
             title="Clear History"
+            aria-label="Clear chat history"
           >
-            <X size={16} />
+            <Trash2 size={16} />
           </button>
           <button
             onClick={() => setIsOpen(false)}
             className="p-1.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+            aria-label="Close Copilot"
           >
             <X size={20} />
           </button>
@@ -239,6 +241,7 @@ const Copilot: React.FC = () => {
             type="submit"
             disabled={!input.trim() || isLoading}
             className="absolute right-2 top-2 p-2 bg-gradient-to-br from-lawn-500 to-lawn-700 text-white rounded-lg hover:shadow-lg hover:shadow-lawn-500/30 disabled:opacity-50 disabled:grayscale transition-all active:scale-95"
+            aria-label="Send message"
           >
             <Send size={18} />
           </button>
