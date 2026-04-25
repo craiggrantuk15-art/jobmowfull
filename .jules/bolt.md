@@ -1,0 +1,3 @@
+## 2024-04-25 - React Dashboard Array Iteration Bottlenecks
+**Learning:** Chaining array methods like `.filter()` followed by `.reduce()` to compute dashboard metrics on large collections (like a `jobs` array) forces multiple O(N) iterations. If calculating metrics for different periods (e.g. last 7 days vs previous 7 days), doing this separately doubles the penalty (e.g. O(4N)).
+**Action:** When calculating derived metrics from large arrays in React components, combine the logic into a single `for...of` loop or `reduce` pass to evaluate all conditions at once, keeping the complexity strictly O(N). Also, cache expensive calls like `Date.now()` outside the loop.
