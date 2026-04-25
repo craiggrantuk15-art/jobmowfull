@@ -68,24 +68,25 @@ const Dashboard: React.FC = () => {
 
   // Calculate revenue trend (last 7 days vs previous 7 days)
   const revenueTrend = useMemo(() => {
-    const today = new Date();
-    const last7DaysTotal = jobs
-      .filter(j => {
-        if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) return false;
-        const jobDate = new Date(j.completed_date);
-        const diffDays = (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24);
-        return diffDays >= 0 && diffDays < 7;
-      })
-      .reduce((sum, j) => sum + j.price_quote, 0);
+    let last7DaysTotal = 0;
+    let prev7DaysTotal = 0;
+    const todayTime = Date.now();
+    const msPerDay = 1000 * 3600 * 24;
 
-    const prev7DaysTotal = jobs
-      .filter(j => {
-        if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) return false;
-        const jobDate = new Date(j.completed_date);
-        const diffDays = (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24);
-        return diffDays >= 7 && diffDays < 14;
-      })
-      .reduce((sum, j) => sum + j.price_quote, 0);
+    // ⚡ Bolt Optimization: Combined 4 iterations (2 filters, 2 reduces) into a single O(N) pass.
+    // Also cached Date.now() to avoid repetitive time calculations inside the loop.
+    for (const j of jobs) {
+      if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) continue;
+
+      const jobTime = new Date(j.completed_date).getTime();
+      const diffDays = (todayTime - jobTime) / msPerDay;
+
+      if (diffDays >= 0 && diffDays < 7) {
+        last7DaysTotal += j.price_quote;
+      } else if (diffDays >= 7 && diffDays < 14) {
+        prev7DaysTotal += j.price_quote;
+      }
+    }
 
     if (prev7DaysTotal === 0) return last7DaysTotal > 0 ? 100 : 0;
     return ((last7DaysTotal - prev7DaysTotal) / prev7DaysTotal) * 100;
