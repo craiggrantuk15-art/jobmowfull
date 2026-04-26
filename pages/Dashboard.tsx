@@ -41,29 +41,39 @@ const Dashboard: React.FC = () => {
   // Calculate 7-day revenue data
   const revenueChartData = useMemo(() => {
     const days = 7;
-    const data = [];
     const today = new Date();
+
+    // Initialize day buckets
+    const daysData: Record<string, { name: string; revenue: number; rawDate: string }> = {};
+    const result = [];
 
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(d.getDate() - i);
       const dateStr = d.toISOString().split('T')[0];
-
-      const dailyRevenue = jobs
-        .filter(j =>
-          j.status === JobStatus.COMPLETED &&
-          j.payment_status === PaymentStatus.PAID &&
-          j.completed_date?.startsWith(dateStr)
-        )
-        .reduce((sum, j) => sum + j.price_quote, 0);
-
-      data.push({
+      daysData[dateStr] = {
         name: d.toLocaleDateString('en-GB', { weekday: 'short' }),
-        revenue: dailyRevenue,
+        revenue: 0,
         rawDate: dateStr
-      });
+      };
+      result.push(daysData[dateStr]);
     }
-    return data;
+
+    // ⚡ Bolt: Single pass over jobs array to reduce O(7*N) to O(N)
+    for (const job of jobs) {
+      if (
+        job.status === JobStatus.COMPLETED &&
+        job.payment_status === PaymentStatus.PAID &&
+        job.completed_date
+      ) {
+        const dateStr = job.completed_date.split('T')[0];
+        if (daysData[dateStr]) {
+          daysData[dateStr].revenue += job.price_quote;
+        }
+      }
+    }
+
+    return result;
   }, [jobs]);
 
   // Calculate revenue trend (last 7 days vs previous 7 days)
