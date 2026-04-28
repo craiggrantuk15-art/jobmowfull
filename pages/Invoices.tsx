@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useJobs } from '../context/JobContext';
 import { JobStatus, PaymentStatus, Job } from '../types';
 import InvoiceModal from '../components/InvoiceModal';
@@ -11,7 +11,8 @@ const Invoices: React.FC = () => {
     const [searchTerm, setSearchTerm] = useState('');
 
     // Filter jobs: Must be COMPLETED
-    const completedJobs = jobs.filter(j => j.status === JobStatus.COMPLETED);
+    // Memoize completedJobs so we don't break the dependency array of the loop below
+    const completedJobs = useMemo(() => jobs.filter(j => j.status === JobStatus.COMPLETED), [jobs]);
 
     const filteredJobs = completedJobs
         .filter(j =>
@@ -24,13 +25,32 @@ const Invoices: React.FC = () => {
             j.address.toLowerCase().includes(searchTerm.toLowerCase())
         );
 
-    const totalOutstanding = completedJobs
-        .filter(j => j.payment_status === PaymentStatus.UNPAID)
-        .reduce((acc, j) => acc + j.price_quote, 0);
+    // ⚡ Bolt Performance Optimization:
+    // Combine 4 separate iterations (.filter.reduce, .filter.length) into a single O(N) pass over the jobs array
+    // This reduces rendering CPU cycles and array allocations on large data sets
+    const { totalOutstanding, totalCollected, unpaidCount, paidCount } = useMemo(() => {
+        let out = 0;
+        let col = 0;
+        let uCount = 0;
+        let pCount = 0;
 
-    const totalCollected = completedJobs
-        .filter(j => j.payment_status === PaymentStatus.PAID)
-        .reduce((acc, j) => acc + j.price_quote, 0);
+        for (const j of completedJobs) {
+            if (j.payment_status === PaymentStatus.UNPAID) {
+                out += j.price_quote;
+                uCount++;
+            } else if (j.payment_status === PaymentStatus.PAID) {
+                col += j.price_quote;
+                pCount++;
+            }
+        }
+
+        return {
+            totalOutstanding: out,
+            totalCollected: col,
+            unpaidCount: uCount,
+            paidCount: pCount
+        };
+    }, [completedJobs]);
 
     return (
         <div className="space-y-8">
@@ -54,7 +74,7 @@ const Invoices: React.FC = () => {
                         </p>
                         <h3 className="text-4xl font-bold text-slate-900 mb-1">£{totalOutstanding.toFixed(2)}</h3>
                         <p className="text-sm text-slate-500">
-                            Across <span className="font-semibold text-slate-700">{completedJobs.filter(j => j.payment_status === PaymentStatus.UNPAID).length}</span> unpaid invoices
+                            Across <span className="font-semibold text-slate-700">{unpaidCount}</span> unpaid invoices
                         </p>
                     </div>
                     <div className="p-4 bg-red-50 text-red-600 rounded-full z-10 shadow-sm border border-red-100">
@@ -73,7 +93,7 @@ const Invoices: React.FC = () => {
                         </p>
                         <h3 className="text-4xl font-bold text-slate-900 mb-1">£{totalCollected.toFixed(2)}</h3>
                         <p className="text-sm text-slate-500">
-                            From <span className="font-semibold text-slate-700">{completedJobs.filter(j => j.payment_status === PaymentStatus.PAID).length}</span> paid jobs
+                            From <span className="font-semibold text-slate-700">{paidCount}</span> paid jobs
                         </p>
                     </div>
                     <div className="p-4 bg-emerald-50 text-emerald-600 rounded-full z-10 shadow-sm border border-emerald-100">
