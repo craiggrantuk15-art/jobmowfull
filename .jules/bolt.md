@@ -1,0 +1,3 @@
+## 2024-05-18 - Single Pass Iteration Optimization
+**Learning:** Found multiple instances of `completedJobs.filter(...).reduce(...)` and `completedJobs.filter(...).length` in `pages/Invoices.tsx`. For large datasets like `jobs`, chaining array operations creates redundant iterations and allocates unnecessary intermediate arrays, leading to O(n) rendering bottlenecks and increased memory pressure.
+**Action:** Always combine multiple calculations derived from the same large array into a single pass using a `for...of` loop (often wrapped in `useMemo` for React) to compute all required metrics simultaneously. This prevents N+1 query patterns in iterations and improves rendering speed significantly.
