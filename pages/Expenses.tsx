@@ -168,6 +168,7 @@ const Expenses: React.FC = () => {
                                             onClick={() => handleDuplicate(expense)}
                                             className="text-slate-400 hover:text-blue-600 p-2 hover:bg-blue-50 rounded transition-colors"
                                             title="Repeat/Duplicate Expense"
+                                            aria-label="Repeat or Duplicate Expense"
                                         >
                                             <Copy size={18} />
                                         </button>
@@ -175,6 +176,7 @@ const Expenses: React.FC = () => {
                                             onClick={() => deleteExpense(expense.id)}
                                             className="text-slate-400 hover:text-red-600 p-2 hover:bg-red-50 rounded transition-colors"
                                             title="Delete Expense"
+                                            aria-label="Delete Expense"
                                         >
                                             <Trash size={18} />
                                         </button>
@@ -194,7 +196,11 @@ const Expenses: React.FC = () => {
                             <h3 className="text-lg font-bold text-slate-800">
                                 {newExpense.title ? 'Add Expense (Copy)' : 'Add New Expense'}
                             </h3>
-                            <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+                            <button
+                                onClick={() => setIsModalOpen(false)}
+                                className="text-slate-400 hover:text-slate-600"
+                                aria-label="Close modal"
+                            >
                                 <X size={20} />
                             </button>
                         </div>
