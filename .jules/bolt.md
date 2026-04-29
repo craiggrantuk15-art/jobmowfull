@@ -1,0 +1,3 @@
+## 2024-05-24 - Array Chaining in Contexts
+**Learning:** `JobContext.tsx` calculated comprehensive job stats using 8 separate chained array iterations (`.filter`, `.reduce`, `.length`) on the `jobs` dataset within a single `useMemo` block. This resulted in O(8n) time complexity and redundant garbage collection, which is a significant bottleneck when calculating statistics derived from large datasets.
+**Action:** When calculating metrics derived from large arrays, combine multiple iterations into a single O(n) pass using a `for...of` loop within the `useMemo` hook to calculate all derived state at once.
