@@ -431,8 +431,9 @@ const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: initialJob, onClos
                       <p className="text-xs font-bold text-slate-900">{settings.currency}{cost.amount.toFixed(2)}</p>
                       <button
                         onClick={() => deleteJobCost(cost.id)}
-                        className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                        className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all focus:opacity-100 focus-visible:ring-2 focus-visible:ring-red-500 focus:outline-none rounded"
                         type="button"
+                        aria-label="Delete job cost"
                       >
                         <Trash2 size={14} />
                       </button>
