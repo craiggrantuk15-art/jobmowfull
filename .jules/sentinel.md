@@ -1,0 +1,4 @@
+## 2024-05-02 - Harden Public Insert Policies
+**Vulnerability:** Supabase Row Level Security (RLS) policies for public inserts (like `support_tickets` and `leads`) were using `WITH CHECK (true)` or were dropped entirely without replacement, leaving the tables open to Denial-of-Service (DoS), spam, and malformed data inputs since anyone without authentication could write anything.
+**Learning:** Public forms and endpoints mapped directly to Supabase tables require strong schema enforcement at the database level. Frontend validation is not enough as users can make API calls directly.
+**Prevention:** Always harden public insert policies with data validation, including string length limits, enum enforcement, and basic regex/pattern checks (like email validation), instead of leaving them completely open.
