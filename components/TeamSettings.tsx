@@ -228,7 +228,11 @@ const TeamSettings: React.FC = () => {
                                     {member.role}
                                 </span>
                                 {member.user_id !== user?.id && (
-                                    <button onClick={() => handleRemoveMember(member.id)} className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all opacity-0 group-hover:opacity-100">
+                                    <button
+                                        onClick={() => handleRemoveMember(member.id)}
+                                        className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all opacity-0 group-hover:opacity-100 focus:opacity-100 focus-visible:ring-2 focus-visible:ring-red-500 focus:outline-none"
+                                        aria-label={`Remove team member ${member.profile?.full_name || 'Unknown User'}`}
+                                    >
                                         <Trash2 size={16} />
                                     </button>
                                 )}
@@ -266,14 +270,19 @@ const TeamSettings: React.FC = () => {
                                                     navigator.clipboard.writeText(`${window.location.origin}/login?invite=${invite.token}`);
                                                     alert('Invite link copied to clipboard!');
                                                 }}
-                                                className="text-indigo-600 text-xs font-bold hover:text-indigo-800 flex items-center gap-1 transition-colors"
+                                                className="text-indigo-600 text-xs font-bold hover:text-indigo-800 flex items-center gap-1 transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500 focus:outline-none rounded-sm"
+                                                aria-label="Copy invitation link"
                                             >
                                                 <Copy size={12} /> Copy Link
                                             </button>
                                         </div>
                                         <span className="text-[10px] text-slate-400 font-medium">Expires {new Date(new Date(invite.created_at).getTime() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString()}</span>
                                     </div>
-                                    <button onClick={() => handleCancelInvite(invite.id)} className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all opacity-0 group-hover:opacity-100">
+                                    <button
+                                        onClick={() => handleCancelInvite(invite.id)}
+                                        className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all opacity-0 group-hover:opacity-100 focus:opacity-100 focus-visible:ring-2 focus-visible:ring-red-500 focus:outline-none"
+                                        aria-label={`Cancel invitation for ${invite.full_name || invite.email}`}
+                                    >
                                         <Trash2 size={16} />
                                     </button>
                                 </div>
