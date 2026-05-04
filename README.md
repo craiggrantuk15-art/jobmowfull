@@ -73,7 +73,7 @@ JobMow is a comprehensive web application designed to streamline lawn care busin
    ```env
    VITE_SUPABASE_URL=your_supabase_project_url
    VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-   GEMINI_API_KEY=your_gemini_api_key
+   VITE_GEMINI_API_KEY=your_gemini_api_key
    VITE_GETADDRESS_API_KEY=your_getaddress_api_key
    VITE_GETADDRESS_ADMIN_KEY=your_getaddress_admin_key
    ```
