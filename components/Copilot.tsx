@@ -148,6 +148,7 @@ const Copilot: React.FC = () => {
         </div>
         <div className="flex items-center gap-2">
           <button
+            aria-label="Clear chat history"
             onClick={clearHistory}
             className="p-1.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
             title="Clear History"
@@ -155,6 +156,7 @@ const Copilot: React.FC = () => {
             <X size={16} />
           </button>
           <button
+            aria-label="Close Copilot"
             onClick={() => setIsOpen(false)}
             className="p-1.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
           >
