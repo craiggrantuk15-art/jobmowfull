@@ -1,0 +1,3 @@
+## 2025-03-09 - Combine multiple array iterations into a single pass
+**Learning:** In React components or contexts, when computing metrics derived from large datasets (e.g., the `jobs` array in `JobContext.tsx`), using chained array methods like `.filter().length` or `.reduce()` multiple times in a `useMemo` block creates an O(k*N) time complexity. For large datasets, this blocks the main thread and degrades rendering performance.
+**Action:** Replace multiple chained array iterations with a single `for...of` loop to calculate all necessary metrics simultaneously. This reduces time complexity to O(N) and prevents rendering bottlenecks.
