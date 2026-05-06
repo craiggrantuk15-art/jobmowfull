@@ -1,0 +1,3 @@
+## 2024-05-06 - Hover-Revealed Elements Require Keyboard Focus Styling
+**Learning:** Icon-only buttons or actions that are conditionally visible using hover classes (like `opacity-0 group-hover:opacity-100`) become invisible but still tab-focusable for keyboard users. This prevents them from seeing the action or context when navigating without a mouse.
+**Action:** When implementing hover-revealed elements (especially interactive ones), always pair them with keyboard focus visibility classes (`focus:opacity-100 focus-visible:ring-2 focus:outline-none`) and descriptive `aria-label`s to ensure they remain discoverable and usable for keyboard and screen reader navigation.
