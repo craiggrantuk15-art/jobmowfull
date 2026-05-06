@@ -1,0 +1,3 @@
+## 2024-05-06 - Replacing O(N*M) nested iterations with O(N) map lookups and single-pass loops
+**Learning:** Found an anti-pattern in React apps where `Array.prototype.filter().reduce()` was being heavily chained, AND nested within another loop (e.g., iterating backwards over 7 days, filtering the entire job list each day). This causes O(N*M) array iterations blocking the main thread when computing dashboard metrics derived from large sets. Additionally, `date.toISOString().split('T')[0]` causes unnecessary string array allocations compared to `.substring(0, 10)`.
+**Action:** When computing aggregations derived from large datasets in `useMemo`, pre-index the aggregated structure (e.g. into a `Map`) and do a single O(N) `for...of` loop over the dataset.
