@@ -1,0 +1,3 @@
+## 2024-05-24 - Pre-indexing Derived Data for UI Performance
+**Learning:** Using `.filter()` inside `.map()` within a `useMemo` block creates an O(N*M) nested loop. When dealing with arrays representing entities and their relations (like hundreds of `customers` and thousands of `jobs`), this operation scales poorly and can block the main thread, freezing the React UI on every recalculation.
+**Action:** When computing aggregations between multiple large data arrays in React, pre-index the related data into a hash map (`Map`) before mapping over the primary array. This reduces lookup complexity to O(N+M) and prevents rendering bottlenecks.
