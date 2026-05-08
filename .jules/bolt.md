@@ -1,0 +1,3 @@
+## 2024-05-18 - Dashboard Date Matching Bug
+**Learning:** React performance optimizations replacing filter loops can easily introduce regressions when dealing with Dates. We initially tried to use `job.completed_date.substring(0, 10)` to pull the date part out, and compared it with chart dates instantiated via `new Date().setHours(0)`. We also used `toISOString()` on those chart dates which gives UTC representations, shifting the day backward.
+**Action:** When working with ISO strings `YYYY-MM-DDTHH:mm:ss`, use `split('T')[0]` or `startsWith` safely, but be extremely careful not to mix local `Date` instantiations with UTC string parsing unless required. Use defensive match fallbacks.
