@@ -1,0 +1,4 @@
+
+## 2024-05-24 - Single-Pass Multiple-Aggregation Pattern in React
+**Learning:** In React applications that compute multiple derived metrics from a large dataset (like the `jobs` or `expenses` array), using multiple `useMemo` hooks that each iterate over the array with `.filter()` and `.reduce()` can cause severe performance degradation (O(K*N) complexity). The codebase previously had 8 such hooks iterating repeatedly over the same data.
+**Action:** Combine these multiple `useMemo` hooks into a single hook that performs a single pass over the data (e.g., using a `for...of` loop) to aggregate all required metrics simultaneously. This reduces complexity to O(N) and prevents excessive array allocations, significantly improving render performance. Also applied `substring` over `split` to avoid unnecessary string array creation.

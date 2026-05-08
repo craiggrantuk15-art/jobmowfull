@@ -38,93 +38,140 @@ const Dashboard: React.FC = () => {
     }
   };
 
-  // Calculate 7-day revenue data
-  const revenueChartData = useMemo(() => {
-    const days = 7;
-    const data = [];
+  // ⚡ Bolt: Combined all metric calculations into a single O(N+M) pass
+  // This avoids running .filter().reduce() 8+ times over the jobs and expenses arrays
+  const {
+    revenueChartData,
+    revenueTrend,
+    weeklyMetrics,
+    statusData,
+    leadSourceData,
+    expenseData,
+    upcomingJobs,
+    monthlyRevenue
+  } = useMemo(() => {
     const today = new Date();
+    const todayTime = today.getTime();
+
+    // Pre-calculate date string for exactly 7 days
+    const days = 7;
+    const chartData = [];
+    const revenueMap = new Map(); // DateStr -> Revenue
 
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(d.getDate() - i);
-      const dateStr = d.toISOString().split('T')[0];
-
-      const dailyRevenue = jobs
-        .filter(j =>
-          j.status === JobStatus.COMPLETED &&
-          j.payment_status === PaymentStatus.PAID &&
-          j.completed_date?.startsWith(dateStr)
-        )
-        .reduce((sum, j) => sum + j.price_quote, 0);
-
-      data.push({
+      const dateStr = d.toISOString().substring(0, 10);
+      chartData.push({
         name: d.toLocaleDateString('en-GB', { weekday: 'short' }),
-        revenue: dailyRevenue,
+        revenue: 0,
         rawDate: dateStr
       });
+      revenueMap.set(dateStr, chartData[chartData.length - 1]);
     }
-    return data;
-  }, [jobs]);
 
-  // Calculate revenue trend (last 7 days vs previous 7 days)
-  const revenueTrend = useMemo(() => {
-    const today = new Date();
-    const last7DaysTotal = jobs
-      .filter(j => {
-        if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) return false;
-        const jobDate = new Date(j.completed_date);
-        const diffDays = (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24);
-        return diffDays >= 0 && diffDays < 7;
-      })
-      .reduce((sum, j) => sum + j.price_quote, 0);
+    let last7DaysTotal = 0;
+    let prev7DaysTotal = 0;
+    let weeklyRevenue = 0;
 
-    const prev7DaysTotal = jobs
-      .filter(j => {
-        if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) return false;
-        const jobDate = new Date(j.completed_date);
-        const diffDays = (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24);
-        return diffDays >= 7 && diffDays < 14;
-      })
-      .reduce((sum, j) => sum + j.price_quote, 0);
+    const statusCounts: Record<string, number> = {};
+    const leadSourceCounts: Record<string, number> = {};
+    const scheduledJobs = [];
 
-    if (prev7DaysTotal === 0) return last7DaysTotal > 0 ? 100 : 0;
-    return ((last7DaysTotal - prev7DaysTotal) / prev7DaysTotal) * 100;
-  }, [jobs]);
+    const startOfMonth = new Date(today);
+    startOfMonth.setDate(1);
+    startOfMonth.setHours(0, 0, 0, 0);
+    let monthTotal = 0;
 
-  // Calculate weekly profit (last 7 days)
-  const weeklyMetrics = useMemo(() => {
-    const today = new Date();
-    const last7DaysJobs = jobs.filter(j => {
-      if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) return false;
-      const jobDate = new Date(j.completed_date);
-      const diffDays = (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24);
-      return diffDays >= 0 && diffDays < 7;
-    });
+    // Single pass over jobs: O(N)
+    for (const job of jobs) {
+      // 1. Status distribution
+      statusCounts[job.status] = (statusCounts[job.status] || 0) + 1;
 
-    const last7DaysExpenses = expenses.filter(e => {
-      const expDate = new Date(e.date);
-      const diffDays = (today.getTime() - expDate.getTime()) / (1000 * 3600 * 24);
-      return diffDays >= 0 && diffDays < 7;
-    });
+      // 2. Lead Source distribution
+      const source = job.lead_source || 'Website';
+      leadSourceCounts[source] = (leadSourceCounts[source] || 0) + 1;
 
-    const weeklyRevenue = last7DaysJobs.reduce((sum, j) => sum + j.price_quote, 0);
-    const weeklyExpenses = last7DaysExpenses.reduce((sum, e) => sum + e.amount, 0);
+      // 3. Upcoming jobs
+      if (job.status === JobStatus.SCHEDULED) {
+        scheduledJobs.push(job);
+      }
+
+      // Revenue-related metrics (only completed & paid)
+      if (job.status === JobStatus.COMPLETED && job.payment_status === PaymentStatus.PAID && job.completed_date) {
+        const jobDate = new Date(job.completed_date);
+        const jobTime = jobDate.getTime();
+        const diffDays = (todayTime - jobTime) / (1000 * 3600 * 24);
+
+        // Revenue trend & weekly revenue
+        if (diffDays >= 0 && diffDays < 7) {
+          last7DaysTotal += job.price_quote;
+          weeklyRevenue += job.price_quote;
+        } else if (diffDays >= 7 && diffDays < 14) {
+          prev7DaysTotal += job.price_quote;
+        }
+
+        // Monthly revenue
+        if (jobDate >= startOfMonth) {
+          monthTotal += job.price_quote;
+        }
+
+        // 7-day chart data
+        // Use substring instead of split for better performance (JS Performance Pattern)
+        const dateStr = job.completed_date.substring(0, 10);
+        if (revenueMap.has(dateStr)) {
+          revenueMap.get(dateStr).revenue += job.price_quote;
+        }
+      }
+    }
+
+    // Single pass over expenses: O(M)
+    let weeklyExpenses = 0;
+    const categoryCounts: Record<string, number> = {};
+
+    for (const expense of expenses) {
+      // Expense categories
+      categoryCounts[expense.category] = (categoryCounts[expense.category] || 0) + expense.amount;
+
+      // Weekly expenses
+      const expDate = new Date(expense.date);
+      const diffDays = (todayTime - expDate.getTime()) / (1000 * 3600 * 24);
+      if (diffDays >= 0 && diffDays < 7) {
+        weeklyExpenses += expense.amount;
+      }
+    }
+
+    // Format final return values
+    const trend = prev7DaysTotal === 0 ? (last7DaysTotal > 0 ? 100 : 0) : ((last7DaysTotal - prev7DaysTotal) / prev7DaysTotal) * 100;
 
     return {
-      revenue: weeklyRevenue,
-      expenses: weeklyExpenses,
-      profit: weeklyRevenue - weeklyExpenses
+      revenueChartData: chartData,
+      revenueTrend: trend,
+      weeklyMetrics: {
+        revenue: weeklyRevenue,
+        expenses: weeklyExpenses,
+        profit: weeklyRevenue - weeklyExpenses
+      },
+      statusData: Object.entries(statusCounts).map(([name, value]) => ({ name, value })),
+      leadSourceData: Object.entries(leadSourceCounts)
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => b.count - a.count),
+      expenseData: Object.entries(categoryCounts)
+        .map(([name, value]) => ({
+          name: name.split(' ')[0], // Short name for display
+          fullName: name,
+          value
+        }))
+        .filter(d => d.value > 0),
+      upcomingJobs: scheduledJobs
+        .sort((a, b) => {
+          if (!a.scheduled_date || !b.scheduled_date) return 0;
+          return new Date(a.scheduled_date).getTime() - new Date(b.scheduled_date).getTime();
+        })
+        .slice(0, 3),
+      monthlyRevenue: monthTotal
     };
   }, [jobs, expenses]);
-
-  // Job Status Distribution Data
-  const statusData = useMemo(() => {
-    const counts: Record<string, number> = {};
-    jobs.forEach(j => {
-      counts[j.status] = (counts[j.status] || 0) + 1;
-    });
-    return Object.entries(counts).map(([name, value]) => ({ name, value }));
-  }, [jobs]);
 
   const STATUS_COLORS: Record<string, string> = {
     [JobStatus.PENDING]: '#6366f1', // Indigo
@@ -133,61 +180,10 @@ const Dashboard: React.FC = () => {
     [JobStatus.CANCELLED]: '#f87171'  // Red
   };
 
-  // Lead Source Data
-  const leadSourceData = useMemo(() => {
-    const sources: Record<string, number> = {};
-    jobs.forEach(j => {
-      const source = j.lead_source || 'Website';
-      sources[source] = (sources[source] || 0) + 1;
-    });
-    return Object.entries(sources)
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count);
-  }, [jobs]);
-
-  // Expense Category Data
-  const expenseData = useMemo(() => {
-    const categories: Record<string, number> = {};
-    expenses.forEach(e => {
-      categories[e.category] = (categories[e.category] || 0) + e.amount;
-    });
-    return Object.entries(categories)
-      .map(([name, value]) => ({
-        name: name.split(' ')[0], // Short name for display
-        fullName: name,
-        value
-      }))
-      .filter(d => d.value > 0);
-  }, [expenses]);
-
   const CATEGORY_COLORS = ['#6366f1', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];
-
-  // Upcoming Schedule Data (next 3 jobs)
-  const upcomingJobs = useMemo(() => {
-    return jobs
-      .filter(j => j.status === JobStatus.SCHEDULED)
-      .sort((a, b) => {
-        if (!a.scheduled_date || !b.scheduled_date) return 0;
-        return new Date(a.scheduled_date).getTime() - new Date(b.scheduled_date).getTime();
-      })
-      .slice(0, 3);
-  }, [jobs]);
 
   // Monthly Revenue Goal (Example: £5000)
   const monthlyRevenueGoal = settings?.monthlyGoal || 5000;
-  const monthlyRevenue = useMemo(() => {
-    const startOfMonth = new Date();
-    startOfMonth.setDate(1);
-    startOfMonth.setHours(0, 0, 0, 0);
-
-    return jobs
-      .filter(j =>
-        j.status === JobStatus.COMPLETED &&
-        j.payment_status === PaymentStatus.PAID &&
-        j.completed_date && new Date(j.completed_date) >= startOfMonth
-      )
-      .reduce((sum, j) => sum + j.price_quote, 0);
-  }, [jobs]);
 
   const goalProgress = Math.min(100, (monthlyRevenue / monthlyRevenueGoal) * 100);
 
