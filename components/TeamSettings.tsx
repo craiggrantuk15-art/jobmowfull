@@ -228,7 +228,7 @@ const TeamSettings: React.FC = () => {
                                     {member.role}
                                 </span>
                                 {member.user_id !== user?.id && (
-                                    <button onClick={() => handleRemoveMember(member.id)} className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all opacity-0 group-hover:opacity-100">
+                                    <button onClick={() => handleRemoveMember(member.id)} className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all opacity-0 group-hover:opacity-100" aria-label="Remove team member">
                                         <Trash2 size={16} />
                                     </button>
                                 )}
