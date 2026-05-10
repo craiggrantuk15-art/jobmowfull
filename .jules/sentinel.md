@@ -1,0 +1,4 @@
+## 2024-05-18 - Hardcoded Fallbacks for Sensitive Configuration
+**Vulnerability:** In `pages/Settings.tsx`, the `import.meta.env.VITE_STRIPE_PRO_PRICE_ID` was using a hardcoded fallback (`|| 'price_123'`). This could potentially lead to insecure checkout configurations being silently deployed if environment variables are not correctly provided.
+**Learning:** Hardcoded fallbacks undermine the security and reliability of environment variables. The application should fail fast when critical configuration like Stripe Price IDs are missing, preventing insecure or broken states.
+**Prevention:** Do not use hardcoded fallbacks like `|| 'price_123'` or `|| 'placeholder'` for sensitive environment configurations. Check for the existence of the required variable, and explicitly throw a descriptive error if it's missing to ensure immediate awareness of configuration gaps.
