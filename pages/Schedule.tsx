@@ -176,13 +176,13 @@ const Schedule: React.FC = () => {
                 <div className="flex items-center gap-4">
                     <h1 className="text-xl font-bold text-slate-900 border-r border-slate-200 pr-4 hidden sm:block">Schedule</h1>
                     <div className="flex items-center gap-2">
-                        <button onClick={handlePrev} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors">
+                        <button onClick={handlePrev} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors" aria-label="Previous">
                             <ChevronLeft size={20} />
                         </button>
                         <button onClick={handleToday} className="px-3 py-1.5 hover:bg-slate-100 rounded-lg text-sm font-medium text-slate-600 transition-colors border border-slate-200">
                             Today
                         </button>
-                        <button onClick={handleNext} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors">
+                        <button onClick={handleNext} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors" aria-label="Next">
                             <ChevronRight size={20} />
                         </button>
                     </div>
@@ -543,7 +543,7 @@ const Schedule: React.FC = () => {
                             <h3 className="font-bold text-slate-900 flex items-center gap-2">
                                 <MessageCircle size={20} className="text-blue-500" /> Draft ETA
                             </h3>
-                            <button onClick={() => setEtaPreview(null)} className="text-slate-400 hover:text-slate-600">
+                            <button onClick={() => setEtaPreview(null)} className="text-slate-400 hover:text-slate-600" aria-label="Close draft ETA preview">
                                 <X size={20} />
                             </button>
                         </div>
@@ -585,7 +585,7 @@ const Schedule: React.FC = () => {
                                 {rainStep === 'config' ? <CloudRain size={20} /> : <CheckCircle size={20} />}
                                 {rainStep === 'config' ? 'Rain Delay Rescheduler' : 'Reschedule Complete'}
                             </h3>
-                            <button onClick={() => setIsRainModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+                            <button onClick={() => setIsRainModalOpen(false)} className="text-slate-400 hover:text-slate-600" aria-label="Close rain delay settings">
                                 <X size={20} />
                             </button>
                         </div>

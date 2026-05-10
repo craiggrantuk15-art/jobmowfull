@@ -292,7 +292,7 @@ const TeamSettings: React.FC = () => {
                                 <Users size={18} className="text-indigo-600" />
                                 Add Team Member
                             </h3>
-                            <button onClick={() => setIsInviteModalOpen(false)} className="w-8 h-8 flex items-center justify-center text-slate-400 hover:bg-slate-200 rounded-full transition-colors">
+                            <button onClick={() => setIsInviteModalOpen(false)} className="w-8 h-8 flex items-center justify-center text-slate-400 hover:bg-slate-200 rounded-full transition-colors" aria-label="Close team member invite modal">
                                 <X size={18} />
                             </button>
                         </div>
