@@ -131,9 +131,14 @@ const Settings: React.FC = () => {
     try {
       if (!organizationId) throw new Error("No organization selected.");
 
+      const priceId = import.meta.env.VITE_STRIPE_PRO_PRICE_ID;
+      if (!priceId) {
+        throw new Error("Billing configuration is missing.");
+      }
+
       const { data, error } = await supabase.functions.invoke('create-checkout-session', {
         body: {
-          priceId: import.meta.env.VITE_STRIPE_PRO_PRICE_ID || 'price_123',
+          priceId: priceId,
           returnUrl: `${window.location.origin}/#/admin/settings`,
           organizationId
         }
