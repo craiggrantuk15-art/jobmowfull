@@ -41,29 +41,43 @@ const Dashboard: React.FC = () => {
   // Calculate 7-day revenue data
   const revenueChartData = useMemo(() => {
     const days = 7;
-    const data = [];
     const today = new Date();
 
+    // Pre-initialize a Map to achieve O(1) lookup during the O(N) jobs pass
+    const dateRevenueMap = new Map<string, { name: string, revenue: number, rawDate: string }>();
+    const orderedKeys: string[] = [];
+
+    // Initialize target dates
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(d.getDate() - i);
-      const dateStr = d.toISOString().split('T')[0];
+      const dateStr = d.toISOString().substring(0, 10);
 
-      const dailyRevenue = jobs
-        .filter(j =>
-          j.status === JobStatus.COMPLETED &&
-          j.payment_status === PaymentStatus.PAID &&
-          j.completed_date?.startsWith(dateStr)
-        )
-        .reduce((sum, j) => sum + j.price_quote, 0);
-
-      data.push({
+      dateRevenueMap.set(dateStr, {
         name: d.toLocaleDateString('en-GB', { weekday: 'short' }),
-        revenue: dailyRevenue,
+        revenue: 0,
         rawDate: dateStr
       });
+      orderedKeys.push(dateStr);
     }
-    return data;
+
+    // Single O(N) pass over jobs
+    for (const j of jobs) {
+      if (j.status === JobStatus.COMPLETED &&
+          j.payment_status === PaymentStatus.PAID &&
+          j.completed_date) {
+
+        const jobDateStr = j.completed_date.substring(0, 10);
+        const dayData = dateRevenueMap.get(jobDateStr);
+
+        if (dayData) {
+          dayData.revenue += j.price_quote;
+        }
+      }
+    }
+
+    // Return in chronological order
+    return orderedKeys.map(key => dateRevenueMap.get(key)!);
   }, [jobs]);
 
   // Calculate revenue trend (last 7 days vs previous 7 days)

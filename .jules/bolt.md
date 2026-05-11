@@ -1,0 +1,3 @@
+## 2024-05-19 - Dashboard Revenue Data Optimization
+**Learning:** The `revenueChartData` calculation in `pages/Dashboard.tsx` used nested iterations (a loop of 7 days containing a `.filter().reduce()` over all `jobs`), leading to O(M*N) performance scaling and unnecessary array allocations.
+**Action:** Replaced the nested loops with an O(M+N) approach: pre-initialize a `Map` with target dates for O(1) lookups, followed by a single O(N) pass over the data array. Additionally, extracting dates using `.substring(0, 10)` rather than `.split('T')[0]` reduces garbage collection overhead in tight loops.
