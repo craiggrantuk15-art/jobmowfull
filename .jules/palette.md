@@ -1,0 +1,3 @@
+## 2024-05-11 - Hover-revealed button accessibility
+**Learning:** Found a common pattern where secondary action buttons (like delete or remove) were styled with `opacity-0 group-hover:opacity-100` to keep the UI clean, but completely lacked keyboard focus styles. This made them invisible and unusable for keyboard navigators.
+**Action:** When using hover-revealed elements (e.g., `opacity-0 group-hover:opacity-100`), always pair them with keyboard focus visibility classes like `focus:opacity-100 focus-visible:ring-2 focus:outline-none` so they remain discoverable and usable for keyboard navigation. Always explicitly define `aria-label` on these elements for screen reader support.
