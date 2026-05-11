@@ -1,0 +1,5 @@
+
+## 2024-05-11 - Hardcoded Fallbacks for Sensitive Configuration
+**Vulnerability:** Found hardcoded string fallbacks for sensitive environment variables `VITE_SUPER_ADMIN_EMAILS` (defaulted to `craig@jobmow.com`) and `VITE_STRIPE_PRO_PRICE_ID` (defaulted to `price_123`).
+**Learning:** Developers sometimes add hardcoded fallbacks to environment variables using `|| 'dev_fallback'` for local development convenience. However, this creates a significant security risk if the environment variable is missing in production, as it can inadvertently grant unauthorized access (e.g., super admin privileges to a non-company email) or send invalid data to external services (e.g., passing dummy price IDs to Stripe, potentially causing errors or exposing internal configuration logic).
+**Prevention:** Never use hardcoded fallbacks for sensitive configurations. Fail securely by throwing explicit errors if required configuration is missing, or default to safe/empty values (like `''` or `[]`) for optional arrays. Always validate the presence of required environment variables early in the application lifecycle.
