@@ -1,0 +1,3 @@
+## 2026-05-12 - Pre-index Calendar Jobs & Memoize List Filters
+**Learning:** In React components rendering large nested elements like a monthly calendar, filtering a large dataset (like `jobs`) within the loop for every single day results in O(M*N) execution time, which can significantly block the main thread. Additionally, using `split('T')[0]` for every comparison inside this loop triggers numerous memory allocations.
+**Action:** Always pre-compute a lookup table (e.g., a `Map`) for datasets accessed inside a loop. Convert expensive string operations like `split` to `substring` when parsing simple date formats.
