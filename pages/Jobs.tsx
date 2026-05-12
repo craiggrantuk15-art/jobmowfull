@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useJobs } from '../context/JobContext';
 import { generateUUID } from '../utils';
 import { JobStatus, Job, LawnSize, Frequency } from '../types';
@@ -44,12 +44,27 @@ const Jobs: React.FC = () => {
         scheduledDate: new Date().toISOString().split('T')[0]
     });
 
-    const filteredJobs = jobs
-        .filter(j => statusFilter === 'ALL' ? true : j.status === statusFilter)
-        .filter(j =>
-            (j.customer_name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
-            (j.address?.toLowerCase() || '').includes(searchTerm.toLowerCase())
-        );
+    const filteredJobs = useMemo(() => {
+        const result = [];
+        const searchLower = searchTerm.toLowerCase();
+
+        for (const job of jobs) {
+            // Check status filter
+            if (statusFilter !== 'ALL' && job.status !== statusFilter) {
+                continue;
+            }
+
+            // Check search term
+            const customerMatch = (job.customer_name?.toLowerCase() || '').includes(searchLower);
+            const addressMatch = (job.address?.toLowerCase() || '').includes(searchLower);
+
+            if (customerMatch || addressMatch) {
+                result.push(job);
+            }
+        }
+
+        return result;
+    }, [jobs, statusFilter, searchTerm]);
 
     const getDaysInMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
     const getFirstDayOfMonth = (date: Date) => {
@@ -103,6 +118,32 @@ const Jobs: React.FC = () => {
         });
     };
 
+    const jobsByDate = useMemo(() => {
+        const map = new Map<string, Job[]>();
+
+        for (const job of jobs) {
+            if (job.status === JobStatus.PENDING) continue;
+
+            const dates = new Set<string>();
+            if (job.scheduled_date) {
+                // Use substring to extract date string in tight loop
+                dates.add(job.scheduled_date.substring(0, 10));
+            }
+            if (job.completed_date) {
+                dates.add(job.completed_date.substring(0, 10));
+            }
+
+            for (const dateStr of dates) {
+                if (!map.has(dateStr)) {
+                    map.set(dateStr, []);
+                }
+                map.get(dateStr)!.push(job);
+            }
+        }
+
+        return map;
+    }, [jobs]);
+
     const renderCalendar = () => {
         const daysInMonth = getDaysInMonth(currentMonth);
         const firstDay = getFirstDayOfMonth(currentMonth);
@@ -115,11 +156,8 @@ const Jobs: React.FC = () => {
         for (let day = 1; day <= daysInMonth; day++) {
             const dateStr = `${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
-            const dayJobs = jobs.filter(j =>
-                (j.scheduled_date?.split('T')[0] === dateStr ||
-                    j.completed_date?.split('T')[0] === dateStr) &&
-                j.status !== JobStatus.PENDING
-            );
+            // O(1) lookup using jobsByDate map instead of O(N) array filtering
+            const dayJobs = jobsByDate.get(dateStr) || [];
 
             const dayRevenue = dayJobs.reduce((acc, j) => acc + j.price_quote, 0);
 
