@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useJobs } from '../context/JobContext';
 import { generateUUID } from '../utils';
 import { JobStatus, Job, LawnSize, Frequency } from '../types';
@@ -44,12 +44,42 @@ const Jobs: React.FC = () => {
         scheduledDate: new Date().toISOString().split('T')[0]
     });
 
-    const filteredJobs = jobs
-        .filter(j => statusFilter === 'ALL' ? true : j.status === statusFilter)
-        .filter(j =>
-            (j.customer_name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
-            (j.address?.toLowerCase() || '').includes(searchTerm.toLowerCase())
-        );
+    // ⚡ Bolt: Optimize list filtering.
+    // Memoizing to prevent O(N) evaluations on every render.
+    // Combined multiple `.filter()` calls into a single iteration to avoid intermediate array allocations.
+    const filteredJobs = useMemo(() => {
+        const lowerSearchTerm = searchTerm.toLowerCase();
+        return jobs.filter(j => {
+            if (statusFilter !== 'ALL' && j.status !== statusFilter) return false;
+            if (!lowerSearchTerm) return true;
+            return (j.customer_name?.toLowerCase() || '').includes(lowerSearchTerm) ||
+                   (j.address?.toLowerCase() || '').includes(lowerSearchTerm);
+        });
+    }, [jobs, statusFilter, searchTerm]);
+
+    // ⚡ Bolt: Pre-index calendar jobs.
+    // Converted O(M*N) calendar rendering complexity to O(M+N) by pre-computing a date-indexed map.
+    // Replaced expensive `split('T')[0]` with `substring(0, 10)` to prevent array allocations.
+    const jobsByDate = useMemo(() => {
+        const map = new Map<string, Job[]>();
+        for (const job of jobs) {
+            if (job.status === JobStatus.PENDING) continue;
+
+            const scheduledDatePart = job.scheduled_date?.substring(0, 10);
+            const completedDatePart = job.completed_date?.substring(0, 10);
+
+            if (scheduledDatePart) {
+                if (!map.has(scheduledDatePart)) map.set(scheduledDatePart, []);
+                map.get(scheduledDatePart)!.push(job);
+            }
+
+            if (completedDatePart && completedDatePart !== scheduledDatePart) {
+                if (!map.has(completedDatePart)) map.set(completedDatePart, []);
+                map.get(completedDatePart)!.push(job);
+            }
+        }
+        return map;
+    }, [jobs]);
 
     const getDaysInMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
     const getFirstDayOfMonth = (date: Date) => {
@@ -115,11 +145,7 @@ const Jobs: React.FC = () => {
         for (let day = 1; day <= daysInMonth; day++) {
             const dateStr = `${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
-            const dayJobs = jobs.filter(j =>
-                (j.scheduled_date?.split('T')[0] === dateStr ||
-                    j.completed_date?.split('T')[0] === dateStr) &&
-                j.status !== JobStatus.PENDING
-            );
+            const dayJobs = jobsByDate.get(dateStr) || [];
 
             const dayRevenue = dayJobs.reduce((acc, j) => acc + j.price_quote, 0);
 
