@@ -1,0 +1,3 @@
+## 2023-10-27 - Optimize Customers data aggregation O(M*N) to O(M+N)
+**Learning:** In React `useMemo` hooks, computing aggregations for collections (e.g. mapping over `customers` and using `.filter()` on a large `jobs` array for each customer) leads to O(M*N) nested loops, which can severely bottleneck performance as datasets grow.
+**Action:** When calculating derived metrics between multiple collections, pre-index the larger collection into a `Map` (e.g. indexing `jobs` by `customer_id` and by `customer_name-address`) to achieve O(1) lookups per customer. Iterate through the mapped items in a single pass to aggregate metrics.
