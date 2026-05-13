@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useJobs } from '../context/JobContext';
 import { generateUUID } from '../utils';
 import { JobStatus, Job, LawnSize, Frequency } from '../types';
@@ -44,12 +44,17 @@ const Jobs: React.FC = () => {
         scheduledDate: new Date().toISOString().split('T')[0]
     });
 
-    const filteredJobs = jobs
-        .filter(j => statusFilter === 'ALL' ? true : j.status === statusFilter)
-        .filter(j =>
-            (j.customer_name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
-            (j.address?.toLowerCase() || '').includes(searchTerm.toLowerCase())
-        );
+    // Optimization: Wrapped filteredJobs in useMemo to prevent re-calculating on every render.
+    // Also combined chained .filter() calls and extracted .toLowerCase() to avoid O(N) redundant allocations.
+    const filteredJobs = useMemo(() => {
+        const lowerSearch = searchTerm.toLowerCase();
+        return jobs.filter(j => {
+            if (statusFilter !== 'ALL' && j.status !== statusFilter) return false;
+            if (!lowerSearch) return true;
+            return (j.customer_name?.toLowerCase() || '').includes(lowerSearch) ||
+                (j.address?.toLowerCase() || '').includes(lowerSearch);
+        });
+    }, [jobs, statusFilter, searchTerm]);
 
     const getDaysInMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
     const getFirstDayOfMonth = (date: Date) => {
@@ -63,6 +68,31 @@ const Jobs: React.FC = () => {
         const today = new Date();
         return day === today.getDate() && currentMonth.getMonth() === today.getMonth() && currentMonth.getFullYear() === today.getFullYear();
     }
+
+    // Optimization: Pre-compute a date-indexed Map of jobs to reduce calendar rendering
+    // complexity from O(M*N) nested loops to an O(M+N) lookup.
+    // Also utilizes .substring(0, 10) instead of .split('T')[0] to eliminate array allocation overhead.
+    const calendarJobsMap = useMemo(() => {
+        const map = new Map<string, Job[]>();
+        for (const job of jobs) {
+            if (job.status === JobStatus.PENDING) continue;
+
+            const dateStrings = new Set<string>();
+            if (job.scheduled_date) {
+                dateStrings.add(job.scheduled_date.substring(0, 10));
+            }
+            if (job.completed_date) {
+                dateStrings.add(job.completed_date.substring(0, 10));
+            }
+
+            for (const dateStr of dateStrings) {
+                const existing = map.get(dateStr) || [];
+                existing.push(job);
+                map.set(dateStr, existing);
+            }
+        }
+        return map;
+    }, [jobs]);
 
     const handleCreateJob = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -115,11 +145,7 @@ const Jobs: React.FC = () => {
         for (let day = 1; day <= daysInMonth; day++) {
             const dateStr = `${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
-            const dayJobs = jobs.filter(j =>
-                (j.scheduled_date?.split('T')[0] === dateStr ||
-                    j.completed_date?.split('T')[0] === dateStr) &&
-                j.status !== JobStatus.PENDING
-            );
+            const dayJobs = calendarJobsMap.get(dateStr) || [];
 
             const dayRevenue = dayJobs.reduce((acc, j) => acc + j.price_quote, 0);
 
