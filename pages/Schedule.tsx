@@ -176,13 +176,13 @@ const Schedule: React.FC = () => {
                 <div className="flex items-center gap-4">
                     <h1 className="text-xl font-bold text-slate-900 border-r border-slate-200 pr-4 hidden sm:block">Schedule</h1>
                     <div className="flex items-center gap-2">
-                        <button onClick={handlePrev} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors">
+                        <button onClick={handlePrev} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors" aria-label="Previous">
                             <ChevronLeft size={20} />
                         </button>
                         <button onClick={handleToday} className="px-3 py-1.5 hover:bg-slate-100 rounded-lg text-sm font-medium text-slate-600 transition-colors border border-slate-200">
                             Today
                         </button>
-                        <button onClick={handleNext} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors">
+                        <button onClick={handleNext} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors" aria-label="Next">
                             <ChevronRight size={20} />
                         </button>
                     </div>
