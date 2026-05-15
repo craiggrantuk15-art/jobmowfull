@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { JobStatus, Job } from '../types';
 import { optimizeRoute, generateETAMessage, generateRainDelayMessage } from '../services/geminiService';
 import { useJobs } from '../context/JobContext';
@@ -19,8 +19,8 @@ const Schedule: React.FC = () => {
     const [view, setView] = useState<'day' | 'week' | '2-week' | 'month'>('day');
     const [currentDate, setCurrentDate] = useState(new Date());
 
-    const scheduledJobs = jobs.filter(j => j.status === JobStatus.SCHEDULED);
-    const pendingJobs = jobs.filter(j => j.status === JobStatus.PENDING);
+    const scheduledJobs = useMemo(() => jobs.filter(j => j.status === JobStatus.SCHEDULED), [jobs]);
+    const pendingJobs = useMemo(() => jobs.filter(j => j.status === JobStatus.PENDING), [jobs]);
 
     const [isOptimizing, setIsOptimizing] = useState(false);
     const [optimizationReasoning, setOptimizationReasoning] = useState<string | null>(null);
@@ -162,8 +162,23 @@ const Schedule: React.FC = () => {
     const handleToday = () => setCurrentDate(new Date());
 
     // Filtered Jobs for the current view
+    const scheduledJobsByDate = useMemo(() => {
+        const map = new Map<string, Job[]>();
+        for (const job of scheduledJobs) {
+            if (job.scheduled_date) {
+                const date = new Date(job.scheduled_date);
+                // Revert to local date to match isSameDay original behavior in Schedule.tsx
+                const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+                if (!map.has(dateStr)) map.set(dateStr, []);
+                map.get(dateStr)!.push(job);
+            }
+        }
+        return map;
+    }, [scheduledJobs]);
+
     const getJobsForDate = (date: Date) => {
-        return scheduledJobs.filter(job => job.scheduled_date && isSameDay(new Date(job.scheduled_date), date));
+        const dStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        return scheduledJobsByDate.get(dStr) || [];
     };
 
     // Helper to calculate time slots
