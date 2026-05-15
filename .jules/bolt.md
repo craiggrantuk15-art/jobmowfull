@@ -1,0 +1,3 @@
+## 2024-05-18 - Pre-index Job Calendars
+**Learning:** In nested UI loops (like monthly/weekly calendars rendering multiple days), calling `jobs.filter()` inside the loop for every single day turns an `O(N)` operation into an `O(Days * N)` bottleneck. Because array references change every render without `useMemo`, this causes massive performance degradation on large datasets.
+**Action:** When rendering data grouped by date, always wrap the aggregation logic in `useMemo`, iterate over the data *once*, and insert it into a `Map` pre-indexed by the formatted date string (e.g., `YYYY-MM-DD`). Inside the calendar rendering loop, perform an `O(1)` Map lookup.
