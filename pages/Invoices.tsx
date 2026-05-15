@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useJobs } from '../context/JobContext';
 import { JobStatus, PaymentStatus, Job } from '../types';
 import InvoiceModal from '../components/InvoiceModal';
@@ -10,27 +10,53 @@ const Invoices: React.FC = () => {
     const [selectedJob, setSelectedJob] = useState<Job | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
 
-    // Filter jobs: Must be COMPLETED
-    const completedJobs = jobs.filter(j => j.status === JobStatus.COMPLETED);
+    const { filteredJobs, totalOutstanding, totalCollected, unpaidCount, paidCount } = useMemo(() => {
+        let outstanding = 0;
+        let collected = 0;
+        let unpaid = 0;
+        let paid = 0;
+        const filtered: Job[] = [];
 
-    const filteredJobs = completedJobs
-        .filter(j =>
-            activeTab === 'unpaid'
-                ? j.payment_status === PaymentStatus.UNPAID
-                : j.payment_status === PaymentStatus.PAID
-        )
-        .filter(j =>
-            j.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            j.address.toLowerCase().includes(searchTerm.toLowerCase())
-        );
+        const searchLower = searchTerm.toLowerCase();
 
-    const totalOutstanding = completedJobs
-        .filter(j => j.payment_status === PaymentStatus.UNPAID)
-        .reduce((acc, j) => acc + j.price_quote, 0);
+        // ⚡ Bolt: Single-pass optimization
+        // Replaced 6 separate O(N) .filter() and .reduce() operations with a single O(N) loop.
+        // This eliminates redundant iterations and intermediate array allocations, significantly improving rendering performance for large datasets.
+        for (const job of jobs) {
+            if (job.status !== JobStatus.COMPLETED) continue;
 
-    const totalCollected = completedJobs
-        .filter(j => j.payment_status === PaymentStatus.PAID)
-        .reduce((acc, j) => acc + j.price_quote, 0);
+            const isUnpaid = job.payment_status === PaymentStatus.UNPAID;
+            const isPaid = job.payment_status === PaymentStatus.PAID;
+
+            if (isUnpaid) {
+                outstanding += job.price_quote;
+                unpaid++;
+            } else if (isPaid) {
+                collected += job.price_quote;
+                paid++;
+            }
+
+            const matchesTab = activeTab === 'unpaid' ? isUnpaid : isPaid;
+
+            let matchesSearch = true;
+            if (searchLower) {
+                matchesSearch = job.customer_name.toLowerCase().includes(searchLower) ||
+                    job.address.toLowerCase().includes(searchLower);
+            }
+
+            if (matchesTab && matchesSearch) {
+                filtered.push(job);
+            }
+        }
+
+        return {
+            filteredJobs: filtered,
+            totalOutstanding: outstanding,
+            totalCollected: collected,
+            unpaidCount: unpaid,
+            paidCount: paid
+        };
+    }, [jobs, activeTab, searchTerm]);
 
     return (
         <div className="space-y-8">
@@ -54,7 +80,7 @@ const Invoices: React.FC = () => {
                         </p>
                         <h3 className="text-4xl font-bold text-slate-900 mb-1">£{totalOutstanding.toFixed(2)}</h3>
                         <p className="text-sm text-slate-500">
-                            Across <span className="font-semibold text-slate-700">{completedJobs.filter(j => j.payment_status === PaymentStatus.UNPAID).length}</span> unpaid invoices
+                            Across <span className="font-semibold text-slate-700">{unpaidCount}</span> unpaid invoices
                         </p>
                     </div>
                     <div className="p-4 bg-red-50 text-red-600 rounded-full z-10 shadow-sm border border-red-100">
@@ -73,7 +99,7 @@ const Invoices: React.FC = () => {
                         </p>
                         <h3 className="text-4xl font-bold text-slate-900 mb-1">£{totalCollected.toFixed(2)}</h3>
                         <p className="text-sm text-slate-500">
-                            From <span className="font-semibold text-slate-700">{completedJobs.filter(j => j.payment_status === PaymentStatus.PAID).length}</span> paid jobs
+                            From <span className="font-semibold text-slate-700">{paidCount}</span> paid jobs
                         </p>
                     </div>
                     <div className="p-4 bg-emerald-50 text-emerald-600 rounded-full z-10 shadow-sm border border-emerald-100">
