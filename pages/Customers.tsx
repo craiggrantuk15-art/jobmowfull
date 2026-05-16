@@ -362,7 +362,7 @@ const Customers: React.FC = () => {
                                             <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">Jobs</p>
                                             <p className="font-bold text-slate-900">{customer.totalJobs}</p>
                                         </div>
-                                        <button className="p-2 text-slate-400 hover:text-lawn-600 hover:bg-lawn-50 rounded-full transition-colors">
+                                        <button className="p-2 text-slate-400 hover:text-lawn-600 hover:bg-lawn-50 rounded-full transition-colors" aria-label="View customer jobs">
                                             <ArrowUpRight size={20} />
                                         </button>
                                     </div>
@@ -753,7 +753,7 @@ const Customers: React.FC = () => {
                                 </div>
                                 <h3 className="text-lg font-bold text-slate-900 tracking-tight">Log Communication</h3>
                             </div>
-                            <button onClick={() => setIsLogCommModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-all">
+                            <button onClick={() => setIsLogCommModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-all" aria-label="Close log communication">
                                 <X size={20} />
                             </button>
                         </div>
@@ -858,7 +858,7 @@ const Customers: React.FC = () => {
                                 </div>
                                 <h3 className="text-lg font-bold text-slate-900 tracking-tight">Add New Property</h3>
                             </div>
-                            <button onClick={() => setIsAddPropertyModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-all">
+                            <button onClick={() => setIsAddPropertyModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-all" aria-label="Close add property">
                                 <X size={20} />
                             </button>
                         </div>
