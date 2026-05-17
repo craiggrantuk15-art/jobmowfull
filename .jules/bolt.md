@@ -1,0 +1,3 @@
+## 2024-05-24 - Array Operations Performance Anti-Pattern
+**Learning:** Chained array methods (`.filter().reduce()`) and inline `.filter().length` checks inside `useMemo` create unnecessary intermediate array allocations and force multiple traversals of the same data structure (e.g., iterating through `jobs` 8+ times to calculate `jobStats`). This introduces an O(M * N) overhead where O(N) is possible.
+**Action:** Replace multiple chained array passes with a single `for...of` loop inside `useMemo`. This allows calculating all necessary aggregates and length counts in a single pass of the array, preventing multiple traversals and the allocation of intermediate arrays.
