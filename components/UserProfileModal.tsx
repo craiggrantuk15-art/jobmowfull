@@ -44,7 +44,7 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ isOpen, onClose }) 
                         <User size={20} className="text-lawn-600" />
                         Edit Profile
                     </h2>
-                    <button
+                    <button aria-label="Close user profile modal"
                         onClick={onClose}
                         className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
                     >
@@ -93,15 +93,13 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ isOpen, onClose }) 
                         </div>
 
                         <div className="pt-4 flex justify-end gap-3 border-t border-slate-100 mt-6">
-                            <button
-                                type="button"
+                            <button type="button"
                                 onClick={onClose}
                                 className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
                             >
                                 Cancel
                             </button>
-                            <button
-                                type="submit"
+                            <button type="submit"
                                 disabled={isSaving || !name.trim() || name === user?.name}
                                 className="px-4 py-2 text-sm font-semibold text-white bg-lawn-600 hover:bg-lawn-700 rounded-lg transition-colors shadow-sm disabled:opacity-50 flex items-center gap-2"
                             >

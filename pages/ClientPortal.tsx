@@ -137,7 +137,7 @@ const ClientPortal: React.FC = () => {
                                             <p className="text-xs text-slate-500 font-bold uppercase mb-1">Estimated Cost</p>
                                             <p className="text-2xl font-black">£{quote.price_quote}</p>
                                         </div>
-                                        <button className="p-3 bg-white/5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-all">
+                                        <button aria-label="Go to portal" className="p-3 bg-white/5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-all">
                                             <ArrowRight size={20} />
                                         </button>
                                     </div>
