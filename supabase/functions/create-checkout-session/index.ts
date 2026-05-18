@@ -7,12 +7,29 @@ const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') as string, {
     httpClient: Stripe.createFetchHttpClient(),
 })
 
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+const getCorsHeaders = (req: Request) => {
+    const origin = req.headers.get('Origin') || '';
+    const allowedOriginsStr = Deno.env.get('ALLOWED_ORIGINS') || '';
+    const allowedOrigins = allowedOriginsStr.split(',').map(url => url.trim()).filter(Boolean);
+
+    // Check if origin is allowed (whitelist or local development)
+    const isAllowed = allowedOrigins.includes(origin) || origin.startsWith('http://localhost:');
+
+    const headers: Record<string, string> = {
+        'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+        'Vary': 'Origin'
+    };
+
+    if (isAllowed) {
+        headers['Access-Control-Allow-Origin'] = origin;
+    }
+
+    return headers;
+};
 
 serve(async (req) => {
+    const corsHeaders = getCorsHeaders(req);
+
     if (req.method === 'OPTIONS') {
         return new Response('ok', { headers: corsHeaders })
     }

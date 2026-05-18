@@ -1,0 +1,4 @@
+## 2024-05-18 - Overly Permissive CORS Configuration in Edge Functions
+**Vulnerability:** Supabase Edge Functions (`create-checkout-session` and `create-portal-session`) were using a static wildcard `*` for the `Access-Control-Allow-Origin` header, allowing any origin to trigger authenticated billing actions (CSRF/CORS bypass risk).
+**Learning:** Static wildcard CORS headers in authenticated edge functions expose the application to cross-origin attacks where malicious sites could potentially coerce user browsers into initiating billing sessions.
+**Prevention:** Always implement dynamic CORS validation by checking the `Origin` header against an environment-driven whitelist (`ALLOWED_ORIGINS`). Include `http://localhost:` prefixes for development, and ensure the `Vary: Origin` header is set to prevent CDN caching pollution.
