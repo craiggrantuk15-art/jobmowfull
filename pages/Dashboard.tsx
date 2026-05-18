@@ -651,7 +651,7 @@ const Dashboard: React.FC = () => {
                   <div className="px-2 py-1 bg-blue-50 text-blue-700 text-[10px] font-bold rounded-lg uppercase tracking-wider">
                     {job.scheduled_date ? new Date(job.scheduled_date).toLocaleDateString([], { day: '2-digit', month: 'short' }) : 'TBD'}
                   </div>
-                  <button className="p-2 bg-slate-50 text-slate-400 rounded-xl group-hover/job:bg-blue-50 group-hover/job:text-blue-600 transition-colors">
+                  <button aria-label="View job details" className="p-2 bg-slate-50 text-slate-400 rounded-xl group-hover/job:bg-blue-50 group-hover/job:text-blue-600 transition-colors">
                     <ArrowUpRight size={14} />
                   </button>
                 </div>
