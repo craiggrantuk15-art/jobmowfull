@@ -1,0 +1,4 @@
+## 2024-05-19 - Removed Hardcoded Fallbacks for Sensitive Configuration
+**Vulnerability:** Critical authorization and billing constants (`VITE_SUPER_ADMIN_EMAILS` and `VITE_STRIPE_PRO_PRICE_ID`) had hardcoded fallback values in the codebase (e.g., `'craig@jobmow.com'` and `'price_123'`).
+**Learning:** Hardcoding fallbacks for environment variables circumvents intended configuration management. For authorization, it grants specific accounts super admin access regardless of the environment. For billing, it uses dummy data that might cause checkout failures in production if the actual environment variable is not set correctly.
+**Prevention:** Sensitive configurations must be sourced exclusively from environment variables. They should fail securely (e.g., defaulting to an empty array for authorization or throwing an explicit error if missing for critical infrastructure like billing) rather than falling back to hardcoded strings.
