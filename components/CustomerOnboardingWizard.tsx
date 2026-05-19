@@ -198,7 +198,7 @@ const CustomerOnboardingWizard: React.FC<CustomerOnboardingWizardProps> = ({ isO
                             {step === 2 && "Where is the job?"}
                             {step === 3 && "Job Details & Schedule"}
                         </h3>
-                        <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors">
+                        <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors" aria-label="Close">
                             <X size={20} />
                         </button>
                     </div>

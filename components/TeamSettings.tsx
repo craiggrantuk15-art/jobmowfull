@@ -228,7 +228,7 @@ const TeamSettings: React.FC = () => {
                                     {member.role}
                                 </span>
                                 {member.user_id !== user?.id && (
-                                    <button onClick={() => handleRemoveMember(member.id)} className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all opacity-0 group-hover:opacity-100">
+                                    <button onClick={() => handleRemoveMember(member.id)} className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all opacity-0 group-hover:opacity-100" aria-label="Remove member">
                                         <Trash2 size={16} />
                                     </button>
                                 )}
@@ -273,7 +273,7 @@ const TeamSettings: React.FC = () => {
                                         </div>
                                         <span className="text-[10px] text-slate-400 font-medium">Expires {new Date(new Date(invite.created_at).getTime() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString()}</span>
                                     </div>
-                                    <button onClick={() => handleCancelInvite(invite.id)} className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all opacity-0 group-hover:opacity-100">
+                                    <button onClick={() => handleCancelInvite(invite.id)} className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all opacity-0 group-hover:opacity-100" aria-label="Cancel invite">
                                         <Trash2 size={16} />
                                     </button>
                                 </div>
