@@ -38,82 +38,89 @@ const Dashboard: React.FC = () => {
     }
   };
 
-  // Calculate 7-day revenue data
-  const revenueChartData = useMemo(() => {
+  // Consolidate dashboard metric calculations into a single O(N) pass
+  const { revenueChartData, revenueTrend, weeklyMetrics, monthlyRevenue } = useMemo(() => {
     const days = 7;
-    const data = [];
     const today = new Date();
+    const todayTime = today.getTime();
 
+    const startOfMonth = new Date();
+    startOfMonth.setDate(1);
+    startOfMonth.setHours(0, 0, 0, 0);
+    const startOfMonthTime = startOfMonth.getTime();
+
+    // Pre-calculate date strings for the chart
+    const chartDateMap = new Map<string, number>();
+    const chartDates = [];
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(d.getDate() - i);
       const dateStr = d.toISOString().split('T')[0];
-
-      const dailyRevenue = jobs
-        .filter(j =>
-          j.status === JobStatus.COMPLETED &&
-          j.payment_status === PaymentStatus.PAID &&
-          j.completed_date?.startsWith(dateStr)
-        )
-        .reduce((sum, j) => sum + j.price_quote, 0);
-
-      data.push({
-        name: d.toLocaleDateString('en-GB', { weekday: 'short' }),
-        revenue: dailyRevenue,
-        rawDate: dateStr
-      });
+      chartDateMap.set(dateStr, 0);
+      chartDates.push({ dateStr, d });
     }
-    return data;
-  }, [jobs]);
 
-  // Calculate revenue trend (last 7 days vs previous 7 days)
-  const revenueTrend = useMemo(() => {
-    const today = new Date();
-    const last7DaysTotal = jobs
-      .filter(j => {
-        if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) return false;
-        const jobDate = new Date(j.completed_date);
-        const diffDays = (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24);
-        return diffDays >= 0 && diffDays < 7;
-      })
-      .reduce((sum, j) => sum + j.price_quote, 0);
+    let last7DaysRevenue = 0;
+    let prev7DaysRevenue = 0;
+    let monthRevenue = 0;
 
-    const prev7DaysTotal = jobs
-      .filter(j => {
-        if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) return false;
-        const jobDate = new Date(j.completed_date);
-        const diffDays = (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24);
-        return diffDays >= 7 && diffDays < 14;
-      })
-      .reduce((sum, j) => sum + j.price_quote, 0);
+    for (const j of jobs) {
+      if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) {
+        continue;
+      }
 
-    if (prev7DaysTotal === 0) return last7DaysTotal > 0 ? 100 : 0;
-    return ((last7DaysTotal - prev7DaysTotal) / prev7DaysTotal) * 100;
-  }, [jobs]);
-
-  // Calculate weekly profit (last 7 days)
-  const weeklyMetrics = useMemo(() => {
-    const today = new Date();
-    const last7DaysJobs = jobs.filter(j => {
-      if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) return false;
+      // Use existing UTC date string format for matching
+      const jobDateStr = j.completed_date.split('T')[0];
       const jobDate = new Date(j.completed_date);
-      const diffDays = (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24);
-      return diffDays >= 0 && diffDays < 7;
-    });
+      const jobTime = jobDate.getTime();
+      const diffDays = (todayTime - jobTime) / (1000 * 3600 * 24);
 
-    const last7DaysExpenses = expenses.filter(e => {
+      // Revenue Chart Data
+      if (chartDateMap.has(jobDateStr)) {
+        chartDateMap.set(jobDateStr, chartDateMap.get(jobDateStr) + j.price_quote);
+      }
+
+      // Weekly & Trend
+      if (diffDays >= 0 && diffDays < 7) {
+        last7DaysRevenue += j.price_quote;
+      } else if (diffDays >= 7 && diffDays < 14) {
+        prev7DaysRevenue += j.price_quote;
+      }
+
+      // Monthly
+      if (jobTime >= startOfMonthTime) {
+        monthRevenue += j.price_quote;
+      }
+    }
+
+    let last7DaysExpenses = 0;
+    for (const e of expenses) {
       const expDate = new Date(e.date);
-      const diffDays = (today.getTime() - expDate.getTime()) / (1000 * 3600 * 24);
-      return diffDays >= 0 && diffDays < 7;
-    });
+      const diffDays = (todayTime - expDate.getTime()) / (1000 * 3600 * 24);
+      if (diffDays >= 0 && diffDays < 7) {
+        last7DaysExpenses += e.amount;
+      }
+    }
 
-    const weeklyRevenue = last7DaysJobs.reduce((sum, j) => sum + j.price_quote, 0);
-    const weeklyExpenses = last7DaysExpenses.reduce((sum, e) => sum + e.amount, 0);
+    const trend = prev7DaysRevenue === 0
+      ? (last7DaysRevenue > 0 ? 100 : 0)
+      : ((last7DaysRevenue - prev7DaysRevenue) / prev7DaysRevenue) * 100;
+
+    const chartData = chartDates.map(({ dateStr, d }) => ({
+      name: d.toLocaleDateString('en-GB', { weekday: 'short' }),
+      revenue: chartDateMap.get(dateStr) || 0,
+      rawDate: dateStr
+    }));
 
     return {
-      revenue: weeklyRevenue,
-      expenses: weeklyExpenses,
-      profit: weeklyRevenue - weeklyExpenses
+      revenueChartData: chartData,
+      revenueTrend: trend,
+      weeklyMetrics: {
+        revenue: last7DaysRevenue,
+        expenses: last7DaysExpenses,
+        profit: last7DaysRevenue - last7DaysExpenses
+      },
+      monthlyRevenue: monthRevenue
     };
   }, [jobs, expenses]);
 
@@ -175,19 +182,6 @@ const Dashboard: React.FC = () => {
 
   // Monthly Revenue Goal (Example: £5000)
   const monthlyRevenueGoal = settings?.monthlyGoal || 5000;
-  const monthlyRevenue = useMemo(() => {
-    const startOfMonth = new Date();
-    startOfMonth.setDate(1);
-    startOfMonth.setHours(0, 0, 0, 0);
-
-    return jobs
-      .filter(j =>
-        j.status === JobStatus.COMPLETED &&
-        j.payment_status === PaymentStatus.PAID &&
-        j.completed_date && new Date(j.completed_date) >= startOfMonth
-      )
-      .reduce((sum, j) => sum + j.price_quote, 0);
-  }, [jobs]);
 
   const goalProgress = Math.min(100, (monthlyRevenue / monthlyRevenueGoal) * 100);
 

@@ -1,0 +1,3 @@
+## 2024-06-15 - Dashboard Metric Loop Consolidation
+**Learning:** In React components like dashboards, calculating multiple independent summary metrics (e.g., chart data, trends, periodic summaries) using separate `useMemo` blocks with chained array operations (`.filter`, `.reduce`) over the same large dataset (like `jobs`) results in O(M*N) complexity. This causes severe rendering bottlenecks as the dataset grows.
+**Action:** Always consolidate related metric calculations over the same dataset into a single `useMemo` block that utilizes a single-pass O(N) `for...of` loop. Initialize accumulators beforehand and update all of them simultaneously within the loop to drastically reduce execution time and avoid redundant array allocations.
