@@ -284,10 +284,10 @@ const Jobs: React.FC = () => {
                             {currentMonth.toLocaleDateString('en-UK', { month: 'long', year: 'numeric' })}
                         </h2>
                         <div className="flex items-center gap-2">
-                            <button onClick={prevMonth} className="p-2 hover:bg-slate-200 rounded-lg text-slate-600">
+                            <button onClick={prevMonth} aria-label="Previous month" className="p-2 hover:bg-slate-200 rounded-lg text-slate-600">
                                 <ChevronLeft size={20} />
                             </button>
-                            <button onClick={nextMonth} className="p-2 hover:bg-slate-200 rounded-lg text-slate-600">
+                            <button onClick={nextMonth} aria-label="Next month" className="p-2 hover:bg-slate-200 rounded-lg text-slate-600">
                                 <ChevronRight size={20} />
                             </button>
                         </div>
