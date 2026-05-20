@@ -38,93 +38,151 @@ const Dashboard: React.FC = () => {
     }
   };
 
-  // Calculate 7-day revenue data
-  const revenueChartData = useMemo(() => {
-    const days = 7;
-    const data = [];
+  // Single-pass O(N) Dashboard Metrics Calculation
+  const {
+    revenueChartData,
+    revenueTrend,
+    weeklyMetrics,
+    statusData,
+    leadSourceData,
+    expenseData,
+    upcomingJobs,
+    monthlyRevenue
+  } = useMemo(() => {
     const today = new Date();
+    const todayTime = today.getTime();
 
+    // Setup revenue chart data structure
+    const days = 7;
+    const chartDataMap = new Map();
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(d.getDate() - i);
       const dateStr = d.toISOString().split('T')[0];
-
-      const dailyRevenue = jobs
-        .filter(j =>
-          j.status === JobStatus.COMPLETED &&
-          j.payment_status === PaymentStatus.PAID &&
-          j.completed_date?.startsWith(dateStr)
-        )
-        .reduce((sum, j) => sum + j.price_quote, 0);
-
-      data.push({
+      chartDataMap.set(dateStr, {
         name: d.toLocaleDateString('en-GB', { weekday: 'short' }),
-        revenue: dailyRevenue,
+        revenue: 0,
         rawDate: dateStr
       });
     }
-    return data;
-  }, [jobs]);
 
-  // Calculate revenue trend (last 7 days vs previous 7 days)
-  const revenueTrend = useMemo(() => {
-    const today = new Date();
-    const last7DaysTotal = jobs
-      .filter(j => {
-        if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) return false;
+    let last7DaysTotal = 0;
+    let prev7DaysTotal = 0;
+    let weeklyRevenue = 0;
+    let currentMonthRevenue = 0;
+
+    const startOfMonth = new Date();
+    startOfMonth.setDate(1);
+    startOfMonth.setHours(0, 0, 0, 0);
+
+    const statusCounts: Record<string, number> = {};
+    const leadSources: Record<string, number> = {};
+    const upcoming = [];
+
+    // Process jobs in a single pass
+    for (const j of jobs) {
+      // Job Status Distribution
+      statusCounts[j.status] = (statusCounts[j.status] || 0) + 1;
+
+      // Lead Source Data
+      const source = j.lead_source || 'Website';
+      leadSources[source] = (leadSources[source] || 0) + 1;
+
+      // Upcoming Jobs
+      if (j.status === JobStatus.SCHEDULED) {
+        upcoming.push(j);
+      }
+
+      // Revenue Metrics (Completed & Paid)
+      if (j.status === JobStatus.COMPLETED && j.payment_status === PaymentStatus.PAID && j.completed_date) {
         const jobDate = new Date(j.completed_date);
-        const diffDays = (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24);
-        return diffDays >= 0 && diffDays < 7;
-      })
-      .reduce((sum, j) => sum + j.price_quote, 0);
+        const diffDays = (todayTime - jobDate.getTime()) / (1000 * 3600 * 24);
 
-    const prev7DaysTotal = jobs
-      .filter(j => {
-        if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) return false;
-        const jobDate = new Date(j.completed_date);
-        const diffDays = (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24);
-        return diffDays >= 7 && diffDays < 14;
-      })
-      .reduce((sum, j) => sum + j.price_quote, 0);
+        // Daily Revenue for Chart
+        const dateStr = j.completed_date.split('T')[0];
+        if (chartDataMap.has(dateStr)) {
+          const data = chartDataMap.get(dateStr);
+          data.revenue += j.price_quote;
+        }
 
-    if (prev7DaysTotal === 0) return last7DaysTotal > 0 ? 100 : 0;
-    return ((last7DaysTotal - prev7DaysTotal) / prev7DaysTotal) * 100;
-  }, [jobs]);
+        // Revenue Trend & Weekly Metrics
+        if (diffDays >= 0 && diffDays < 7) {
+          last7DaysTotal += j.price_quote;
+          weeklyRevenue += j.price_quote;
+        } else if (diffDays >= 7 && diffDays < 14) {
+          prev7DaysTotal += j.price_quote;
+        }
 
-  // Calculate weekly profit (last 7 days)
-  const weeklyMetrics = useMemo(() => {
-    const today = new Date();
-    const last7DaysJobs = jobs.filter(j => {
-      if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) return false;
-      const jobDate = new Date(j.completed_date);
-      const diffDays = (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24);
-      return diffDays >= 0 && diffDays < 7;
-    });
+        // Monthly Revenue
+        if (jobDate >= startOfMonth) {
+          currentMonthRevenue += j.price_quote;
+        }
+      }
+    }
 
-    const last7DaysExpenses = expenses.filter(e => {
+    // Process expenses in a single pass
+    let weeklyExpenses = 0;
+    const expenseCategories: Record<string, number> = {};
+
+    for (const e of expenses) {
       const expDate = new Date(e.date);
-      const diffDays = (today.getTime() - expDate.getTime()) / (1000 * 3600 * 24);
-      return diffDays >= 0 && diffDays < 7;
-    });
+      const diffDays = (todayTime - expDate.getTime()) / (1000 * 3600 * 24);
 
-    const weeklyRevenue = last7DaysJobs.reduce((sum, j) => sum + j.price_quote, 0);
-    const weeklyExpenses = last7DaysExpenses.reduce((sum, e) => sum + e.amount, 0);
+      if (diffDays >= 0 && diffDays < 7) {
+        weeklyExpenses += e.amount;
+      }
 
-    return {
+      expenseCategories[e.category] = (expenseCategories[e.category] || 0) + e.amount;
+    }
+
+    // Format output data
+    const finalRevenueChartData = Array.from(chartDataMap.values());
+
+    let trend = 0;
+    if (prev7DaysTotal === 0) {
+      trend = last7DaysTotal > 0 ? 100 : 0;
+    } else {
+      trend = ((last7DaysTotal - prev7DaysTotal) / prev7DaysTotal) * 100;
+    }
+
+    const finalWeeklyMetrics = {
       revenue: weeklyRevenue,
       expenses: weeklyExpenses,
       profit: weeklyRevenue - weeklyExpenses
     };
-  }, [jobs, expenses]);
 
-  // Job Status Distribution Data
-  const statusData = useMemo(() => {
-    const counts: Record<string, number> = {};
-    jobs.forEach(j => {
-      counts[j.status] = (counts[j.status] || 0) + 1;
-    });
-    return Object.entries(counts).map(([name, value]) => ({ name, value }));
-  }, [jobs]);
+    const finalStatusData = Object.entries(statusCounts).map(([name, value]) => ({ name, value }));
+
+    const finalLeadSourceData = Object.entries(leadSources)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count);
+
+    const finalExpenseData = Object.entries(expenseCategories)
+      .map(([name, value]) => ({
+        name: name.split(' ')[0],
+        fullName: name,
+        value
+      }))
+      .filter(d => d.value > 0);
+
+    const finalUpcomingJobs = upcoming
+      .sort((a, b) => {
+        if (!a.scheduled_date || !b.scheduled_date) return 0;
+        return new Date(a.scheduled_date).getTime() - new Date(b.scheduled_date).getTime();
+      })
+      .slice(0, 3);
+
+    return {
+      revenueChartData: finalRevenueChartData,
+      revenueTrend: trend,
+      weeklyMetrics: finalWeeklyMetrics,
+      statusData: finalStatusData,
+      leadSourceData: finalLeadSourceData,
+      expenseData: finalExpenseData,
+      upcomingJobs: finalUpcomingJobs,
+      monthlyRevenue: currentMonthRevenue
+    };
+  }, [jobs, expenses]);
 
   const STATUS_COLORS: Record<string, string> = {
     [JobStatus.PENDING]: '#6366f1', // Indigo
@@ -133,61 +191,10 @@ const Dashboard: React.FC = () => {
     [JobStatus.CANCELLED]: '#f87171'  // Red
   };
 
-  // Lead Source Data
-  const leadSourceData = useMemo(() => {
-    const sources: Record<string, number> = {};
-    jobs.forEach(j => {
-      const source = j.lead_source || 'Website';
-      sources[source] = (sources[source] || 0) + 1;
-    });
-    return Object.entries(sources)
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count);
-  }, [jobs]);
-
-  // Expense Category Data
-  const expenseData = useMemo(() => {
-    const categories: Record<string, number> = {};
-    expenses.forEach(e => {
-      categories[e.category] = (categories[e.category] || 0) + e.amount;
-    });
-    return Object.entries(categories)
-      .map(([name, value]) => ({
-        name: name.split(' ')[0], // Short name for display
-        fullName: name,
-        value
-      }))
-      .filter(d => d.value > 0);
-  }, [expenses]);
-
   const CATEGORY_COLORS = ['#6366f1', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];
-
-  // Upcoming Schedule Data (next 3 jobs)
-  const upcomingJobs = useMemo(() => {
-    return jobs
-      .filter(j => j.status === JobStatus.SCHEDULED)
-      .sort((a, b) => {
-        if (!a.scheduled_date || !b.scheduled_date) return 0;
-        return new Date(a.scheduled_date).getTime() - new Date(b.scheduled_date).getTime();
-      })
-      .slice(0, 3);
-  }, [jobs]);
 
   // Monthly Revenue Goal (Example: £5000)
   const monthlyRevenueGoal = settings?.monthlyGoal || 5000;
-  const monthlyRevenue = useMemo(() => {
-    const startOfMonth = new Date();
-    startOfMonth.setDate(1);
-    startOfMonth.setHours(0, 0, 0, 0);
-
-    return jobs
-      .filter(j =>
-        j.status === JobStatus.COMPLETED &&
-        j.payment_status === PaymentStatus.PAID &&
-        j.completed_date && new Date(j.completed_date) >= startOfMonth
-      )
-      .reduce((sum, j) => sum + j.price_quote, 0);
-  }, [jobs]);
 
   const goalProgress = Math.min(100, (monthlyRevenue / monthlyRevenueGoal) * 100);
 
