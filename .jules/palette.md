@@ -1,0 +1,3 @@
+## 2024-05-18 - Missing ARIA Labels on Icon-only Navigation/Close Buttons
+**Learning:** This application heavily utilizes `lucide-react` icons inside `<button>` elements (e.g., `<ChevronLeft>`, `<ChevronRight>`, `<X>`) for calendar navigation and modal dismissing. These icon-only buttons often lack accessible names, making them unreadable by screen readers.
+**Action:** When working on generic components like modals, calendars, or sliders within this codebase, systematically inspect and inject explicit `aria-label` attributes on icon-only interactive elements to ensure full keyboard and screen reader accessibility.
