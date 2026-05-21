@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useJobs } from '../context/JobContext';
 import { generateUUID } from '../utils';
 import { JobStatus, Job, LawnSize, Frequency } from '../types';
@@ -43,6 +43,25 @@ const Jobs: React.FC = () => {
         status: JobStatus.SCHEDULED,
         scheduledDate: new Date().toISOString().split('T')[0]
     });
+
+    const jobsByDate = useMemo(() => {
+        const map = new Map<string, Job[]>();
+        for (const job of jobs) {
+            if (job.status === JobStatus.PENDING) continue;
+            const scheduled = job.scheduled_date?.split('T')[0];
+            const completed = job.completed_date?.split('T')[0];
+
+            if (scheduled) {
+                if (!map.has(scheduled)) map.set(scheduled, []);
+                map.get(scheduled)!.push(job);
+            }
+            if (completed && completed !== scheduled) {
+                if (!map.has(completed)) map.set(completed, []);
+                map.get(completed)!.push(job);
+            }
+        }
+        return map;
+    }, [jobs]);
 
     const filteredJobs = jobs
         .filter(j => statusFilter === 'ALL' ? true : j.status === statusFilter)
@@ -115,11 +134,7 @@ const Jobs: React.FC = () => {
         for (let day = 1; day <= daysInMonth; day++) {
             const dateStr = `${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
-            const dayJobs = jobs.filter(j =>
-                (j.scheduled_date?.split('T')[0] === dateStr ||
-                    j.completed_date?.split('T')[0] === dateStr) &&
-                j.status !== JobStatus.PENDING
-            );
+            const dayJobs = jobsByDate.get(dateStr) || [];
 
             const dayRevenue = dayJobs.reduce((acc, j) => acc + j.price_quote, 0);
 
