@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useJobs } from '../context/JobContext';
 import { generateUUID } from '../utils';
 import { JobStatus, Job, LawnSize, Frequency } from '../types';
@@ -31,6 +31,28 @@ const Jobs: React.FC = () => {
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
     const [currentMonth, setCurrentMonth] = useState(new Date());
+
+    // Pre-index jobs by date for O(1) lookup within renderCalendar
+    const jobsByDate = useMemo(() => {
+        const map = new Map<string, Job[]>();
+        for (let i = 0; i < jobs.length; i++) {
+            const job = jobs[i];
+            if (job.status === JobStatus.PENDING) continue;
+
+            const schDate = job.scheduled_date?.split('T')[0];
+            const compDate = job.completed_date?.split('T')[0];
+
+            if (schDate) {
+                if (!map.has(schDate)) map.set(schDate, []);
+                map.get(schDate).push(job);
+            }
+            if (compDate && compDate !== schDate) {
+                if (!map.has(compDate)) map.set(compDate, []);
+                map.get(compDate).push(job);
+            }
+        }
+        return map;
+    }, [jobs]);
 
     const [newJob, setNewJob] = useState<JobFormState>({
         customerName: '',
@@ -115,11 +137,7 @@ const Jobs: React.FC = () => {
         for (let day = 1; day <= daysInMonth; day++) {
             const dateStr = `${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
-            const dayJobs = jobs.filter(j =>
-                (j.scheduled_date?.split('T')[0] === dateStr ||
-                    j.completed_date?.split('T')[0] === dateStr) &&
-                j.status !== JobStatus.PENDING
-            );
+            const dayJobs = jobsByDate.get(dateStr) || [];
 
             const dayRevenue = dayJobs.reduce((acc, j) => acc + j.price_quote, 0);
 

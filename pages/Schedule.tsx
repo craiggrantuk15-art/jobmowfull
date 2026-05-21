@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { JobStatus, Job } from '../types';
 import { optimizeRoute, generateETAMessage, generateRainDelayMessage } from '../services/geminiService';
 import { useJobs } from '../context/JobContext';
@@ -19,8 +19,25 @@ const Schedule: React.FC = () => {
     const [view, setView] = useState<'day' | 'week' | '2-week' | 'month'>('day');
     const [currentDate, setCurrentDate] = useState(new Date());
 
-    const scheduledJobs = jobs.filter(j => j.status === JobStatus.SCHEDULED);
-    const pendingJobs = jobs.filter(j => j.status === JobStatus.PENDING);
+    const scheduledJobs = useMemo(() => jobs.filter(j => j.status === JobStatus.SCHEDULED), [jobs]);
+    const pendingJobs = useMemo(() => jobs.filter(j => j.status === JobStatus.PENDING), [jobs]);
+
+    const scheduledJobsByDate = useMemo(() => {
+        const map = new Map<string, Job[]>();
+        for (let i = 0; i < scheduledJobs.length; i++) {
+            const job = scheduledJobs[i];
+            if (job.scheduled_date) {
+                // Parse date to local time to prevent timezone offset shifts
+                const localDate = new Date(job.scheduled_date);
+                // Format safely back to YYYY-MM-DD in local time
+                const dateStr = `${localDate.getFullYear()}-${String(localDate.getMonth() + 1).padStart(2, '0')}-${String(localDate.getDate()).padStart(2, '0')}`;
+
+                if (!map.has(dateStr)) map.set(dateStr, []);
+                map.get(dateStr)!.push(job);
+            }
+        }
+        return map;
+    }, [scheduledJobs]);
 
     const [isOptimizing, setIsOptimizing] = useState(false);
     const [optimizationReasoning, setOptimizationReasoning] = useState<string | null>(null);
@@ -163,7 +180,8 @@ const Schedule: React.FC = () => {
 
     // Filtered Jobs for the current view
     const getJobsForDate = (date: Date) => {
-        return scheduledJobs.filter(job => job.scheduled_date && isSameDay(new Date(job.scheduled_date), date));
+        const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        return scheduledJobsByDate.get(dateStr) || [];
     };
 
     // Helper to calculate time slots
