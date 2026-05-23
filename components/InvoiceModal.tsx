@@ -99,7 +99,7 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({ job, onClose }) => {
                         <PoundSterling size={20} className="text-lawn-600" />
                         {job.payment_status === PaymentStatus.PAID ? 'Payment Receipt' : 'Invoice'}
                     </h2>
-                    <button onClick={onClose} className="p-1 hover:bg-slate-200 rounded-full text-slate-500">
+                    <button onClick={onClose} aria-label="Close" className="p-1 hover:bg-slate-200 rounded-full text-slate-500">
                         <X size={20} />
                     </button>
                 </div>
