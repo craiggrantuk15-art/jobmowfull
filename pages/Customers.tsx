@@ -362,7 +362,7 @@ const Customers: React.FC = () => {
                                             <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">Jobs</p>
                                             <p className="font-bold text-slate-900">{customer.totalJobs}</p>
                                         </div>
-                                        <button className="p-2 text-slate-400 hover:text-lawn-600 hover:bg-lawn-50 rounded-full transition-colors">
+                                        <button aria-label="View Details" className="p-2 text-slate-400 hover:text-lawn-600 hover:bg-lawn-50 rounded-full transition-colors">
                                             <ArrowUpRight size={20} />
                                         </button>
                                     </div>
