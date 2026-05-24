@@ -10,27 +10,45 @@ const Invoices: React.FC = () => {
     const [selectedJob, setSelectedJob] = useState<Job | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
 
-    // Filter jobs: Must be COMPLETED
-    const completedJobs = jobs.filter(j => j.status === JobStatus.COMPLETED);
+    // ⚡ Bolt Optimization: Consolidate 5 chained array operations (filter/reduce) into a single O(N) pass using useMemo.
+    // This prevents recalculating filtered jobs and totals on every render, drastically improving rendering performance.
+    const { filteredJobs, totalOutstanding, totalCollected, unpaidCount, paidCount } = React.useMemo(() => {
+        const result = {
+            filteredJobs: [] as Job[],
+            totalOutstanding: 0,
+            totalCollected: 0,
+            unpaidCount: 0,
+            paidCount: 0
+        };
+        const searchLower = searchTerm.toLowerCase();
 
-    const filteredJobs = completedJobs
-        .filter(j =>
-            activeTab === 'unpaid'
-                ? j.payment_status === PaymentStatus.UNPAID
-                : j.payment_status === PaymentStatus.PAID
-        )
-        .filter(j =>
-            j.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            j.address.toLowerCase().includes(searchTerm.toLowerCase())
-        );
+        for (const job of jobs) {
+            if (job.status !== JobStatus.COMPLETED) continue;
 
-    const totalOutstanding = completedJobs
-        .filter(j => j.payment_status === PaymentStatus.UNPAID)
-        .reduce((acc, j) => acc + j.price_quote, 0);
+            const isUnpaid = job.payment_status === PaymentStatus.UNPAID;
+            const isPaid = job.payment_status === PaymentStatus.PAID;
 
-    const totalCollected = completedJobs
-        .filter(j => j.payment_status === PaymentStatus.PAID)
-        .reduce((acc, j) => acc + j.price_quote, 0);
+            if (isUnpaid) {
+                result.totalOutstanding += job.price_quote;
+                result.unpaidCount++;
+            } else if (isPaid) {
+                result.totalCollected += job.price_quote;
+                result.paidCount++;
+            }
+
+            const matchesTab = activeTab === 'unpaid' ? isUnpaid : isPaid;
+            if (matchesTab) {
+                if (!searchLower ||
+                    job.customer_name.toLowerCase().includes(searchLower) ||
+                    job.address.toLowerCase().includes(searchLower)) {
+                    result.filteredJobs.push(job);
+                }
+            }
+        }
+        return result;
+    }, [jobs, activeTab, searchTerm]);
+
+
 
     return (
         <div className="space-y-8">
@@ -54,7 +72,7 @@ const Invoices: React.FC = () => {
                         </p>
                         <h3 className="text-4xl font-bold text-slate-900 mb-1">£{totalOutstanding.toFixed(2)}</h3>
                         <p className="text-sm text-slate-500">
-                            Across <span className="font-semibold text-slate-700">{completedJobs.filter(j => j.payment_status === PaymentStatus.UNPAID).length}</span> unpaid invoices
+                            Across <span className="font-semibold text-slate-700">{unpaidCount}</span> unpaid invoices
                         </p>
                     </div>
                     <div className="p-4 bg-red-50 text-red-600 rounded-full z-10 shadow-sm border border-red-100">
@@ -73,7 +91,7 @@ const Invoices: React.FC = () => {
                         </p>
                         <h3 className="text-4xl font-bold text-slate-900 mb-1">£{totalCollected.toFixed(2)}</h3>
                         <p className="text-sm text-slate-500">
-                            From <span className="font-semibold text-slate-700">{completedJobs.filter(j => j.payment_status === PaymentStatus.PAID).length}</span> paid jobs
+                            From <span className="font-semibold text-slate-700">{paidCount}</span> paid jobs
                         </p>
                     </div>
                     <div className="p-4 bg-emerald-50 text-emerald-600 rounded-full z-10 shadow-sm border border-emerald-100">
