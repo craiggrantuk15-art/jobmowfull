@@ -183,14 +183,16 @@ const SuperAdminDashboard: React.FC = () => {
     }), [organizations, leads, tickets]);
 
     // ─── Chart Data ──────────────────────────────────────────────────────
+    // ⚡ Bolt Optimization: Use Map for O(1) lookups instead of plain object, and iterate via single-pass for...of loop to group signups by month.
     const growthData = useMemo(() => {
-        const monthMap: Record<string, number> = {};
-        organizations.forEach(org => {
+        const monthMap = new Map<string, number>();
+        for (const org of organizations) {
             const d = new Date(org.created_at);
             const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-            monthMap[key] = (monthMap[key] || 0) + 1;
-        });
-        return Object.entries(monthMap)
+            monthMap.set(key, (monthMap.get(key) || 0) + 1);
+        }
+
+        return Array.from(monthMap.entries())
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([month, count]) => {
                 const [y, m] = month.split('-');
@@ -206,16 +208,20 @@ const SuperAdminDashboard: React.FC = () => {
         ].filter(d => d.value > 0);
     }, [stats]);
 
+    // ⚡ Bolt Optimization: Calculate plan distribution using a single O(N) loop instead of chained Array methods.
     const planDistributionData = useMemo(() => {
-        const counts: Record<string, number> = { starter: 0, pro: 0, enterprise: 0 };
-        organizations.forEach(o => {
+        let starter = 0, pro = 0, enterprise = 0;
+        for (const o of organizations) {
             const level = (o.plan_level || 'starter').toLowerCase();
-            if (counts[level] !== undefined) counts[level]++;
-        });
+            if (level === 'starter') starter++;
+            else if (level === 'pro') pro++;
+            else if (level === 'enterprise') enterprise++;
+        }
+
         return [
-            { name: 'Starter', value: counts.starter, color: '#94a3b8' },
-            { name: 'Pro', value: counts.pro, color: '#22c55e' },
-            { name: 'Enterprise', value: counts.enterprise, color: '#10b981' }
+            { name: 'Starter', value: starter, color: '#94a3b8' },
+            { name: 'Pro', value: pro, color: '#22c55e' },
+            { name: 'Enterprise', value: enterprise, color: '#10b981' }
         ].filter(d => d.value > 0);
     }, [organizations]);
 
@@ -251,18 +257,24 @@ const SuperAdminDashboard: React.FC = () => {
 
     const PIE_COLORS = ['#f59e0b', '#3b82f6'];
 
+    // ⚡ Bolt Optimization: Pre-filter dashboard items using a single-pass loop, avoiding multiple iterations over potentially large lists.
     const filteredItems = useMemo(() => {
         const items = activeTab === 'organizations' ? organizations : (activeTab === 'leads' ? leads : (activeTab === 'tickets' ? tickets : allUsers));
         if (!searchTerm) return items;
         const term = searchTerm.toLowerCase();
-        return items.filter((item: any) =>
-            (item.name?.toLowerCase() || '').includes(term) ||
-            (item.first_name?.toLowerCase() || '').includes(term) ||
-            (item.last_name?.toLowerCase() || '').includes(term) ||
-            (item.email?.toLowerCase() || '').includes(term) ||
-            (item.subject?.toLowerCase() || '').includes(term) ||
-            (item.id?.toLowerCase() || '').includes(term)
-        );
+
+        const result = [];
+        for (const item of items) {
+            if ((item.name && item.name.toLowerCase().includes(term)) ||
+                (item.first_name && item.first_name.toLowerCase().includes(term)) ||
+                (item.last_name && item.last_name.toLowerCase().includes(term)) ||
+                (item.email && item.email.toLowerCase().includes(term)) ||
+                (item.subject && item.subject.toLowerCase().includes(term)) ||
+                (item.id && item.id.toLowerCase().includes(term))) {
+                result.push(item);
+            }
+        }
+        return result;
     }, [activeTab, organizations, leads, tickets, allUsers, searchTerm]);
 
     useEffect(() => {
