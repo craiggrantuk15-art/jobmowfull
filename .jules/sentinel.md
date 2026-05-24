@@ -1,0 +1,4 @@
+## 2024-05-24 - Dynamic CORS Validation
+**Vulnerability:** Supabase edge functions (create-checkout-session, create-portal-session) used a hardcoded wildcard ('*') for `Access-Control-Allow-Origin`, allowing any domain to send authenticated requests via the browser.
+**Learning:** Hardcoding wildcard CORS on sensitive billing endpoints exposes the application to potential cross-origin attacks where malicious sites could potentially initiate billing sessions or probe endpoints if not fully protected by SameSite cookie policies or robust CSRF tokens (though Supabase uses Auth headers, browser behavior with wildcard CORS on authenticated routes is risky).
+**Prevention:** Implement dynamic CORS validation that checks the incoming `Origin` header against an explicit whitelist (e.g., from an environment variable like `ALLOWED_ORIGINS`) and local development URIs. Only echo the origin back if it matches, and always include the `Vary: Origin` header.
