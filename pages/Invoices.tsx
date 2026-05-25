@@ -10,27 +10,48 @@ const Invoices: React.FC = () => {
     const [selectedJob, setSelectedJob] = useState<Job | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
 
-    // Filter jobs: Must be COMPLETED
-    const completedJobs = jobs.filter(j => j.status === JobStatus.COMPLETED);
+    const { filteredJobs, totalOutstanding, totalCollected, unpaidCount, paidCount } = React.useMemo(() => {
+        let outstanding = 0;
+        let collected = 0;
+        let unpaid = 0;
+        let paid = 0;
+        const filtered: Job[] = [];
 
-    const filteredJobs = completedJobs
-        .filter(j =>
-            activeTab === 'unpaid'
+        // Hoist invariant operations outside the loop
+        const searchLower = searchTerm.toLowerCase();
+
+        for (const j of jobs) {
+            if (j.status !== JobStatus.COMPLETED) continue;
+
+            if (j.payment_status === PaymentStatus.UNPAID) {
+                outstanding += j.price_quote;
+                unpaid++;
+            } else if (j.payment_status === PaymentStatus.PAID) {
+                collected += j.price_quote;
+                paid++;
+            }
+
+            const matchesTab = activeTab === 'unpaid'
                 ? j.payment_status === PaymentStatus.UNPAID
-                : j.payment_status === PaymentStatus.PAID
-        )
-        .filter(j =>
-            j.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            j.address.toLowerCase().includes(searchTerm.toLowerCase())
-        );
+                : j.payment_status === PaymentStatus.PAID;
 
-    const totalOutstanding = completedJobs
-        .filter(j => j.payment_status === PaymentStatus.UNPAID)
-        .reduce((acc, j) => acc + j.price_quote, 0);
+            if (matchesTab) {
+                if (!searchLower ||
+                    j.customer_name.toLowerCase().includes(searchLower) ||
+                    j.address.toLowerCase().includes(searchLower)) {
+                    filtered.push(j);
+                }
+            }
+        }
 
-    const totalCollected = completedJobs
-        .filter(j => j.payment_status === PaymentStatus.PAID)
-        .reduce((acc, j) => acc + j.price_quote, 0);
+        return {
+            filteredJobs: filtered,
+            totalOutstanding: outstanding,
+            totalCollected: collected,
+            unpaidCount: unpaid,
+            paidCount: paid
+        };
+    }, [jobs, activeTab, searchTerm]);
 
     return (
         <div className="space-y-8">
@@ -54,7 +75,7 @@ const Invoices: React.FC = () => {
                         </p>
                         <h3 className="text-4xl font-bold text-slate-900 mb-1">£{totalOutstanding.toFixed(2)}</h3>
                         <p className="text-sm text-slate-500">
-                            Across <span className="font-semibold text-slate-700">{completedJobs.filter(j => j.payment_status === PaymentStatus.UNPAID).length}</span> unpaid invoices
+                            Across <span className="font-semibold text-slate-700">{unpaidCount}</span> unpaid invoices
                         </p>
                     </div>
                     <div className="p-4 bg-red-50 text-red-600 rounded-full z-10 shadow-sm border border-red-100">
@@ -73,7 +94,7 @@ const Invoices: React.FC = () => {
                         </p>
                         <h3 className="text-4xl font-bold text-slate-900 mb-1">£{totalCollected.toFixed(2)}</h3>
                         <p className="text-sm text-slate-500">
-                            From <span className="font-semibold text-slate-700">{completedJobs.filter(j => j.payment_status === PaymentStatus.PAID).length}</span> paid jobs
+                            From <span className="font-semibold text-slate-700">{paidCount}</span> paid jobs
                         </p>
                     </div>
                     <div className="p-4 bg-emerald-50 text-emerald-600 rounded-full z-10 shadow-sm border border-emerald-100">
