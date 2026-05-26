@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useJobs } from '../context/JobContext';
 import { generateUUID } from '../utils';
 import { JobStatus, Job, LawnSize, Frequency } from '../types';
@@ -50,6 +50,38 @@ const Jobs: React.FC = () => {
             (j.customer_name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
             (j.address?.toLowerCase() || '').includes(searchTerm.toLowerCase())
         );
+
+    // ⚡ Bolt Optimization: Pre-index jobs into a Map for O(1) day lookups
+    // Impact: Reduces rendering complexity of calendar view from O(Days * N) nested loops
+    // to an O(N) pre-calculation pass, preventing UI freezing during large state changes.
+    const jobsByDate = useMemo(() => {
+        const map = new Map<string, Job[]>();
+        for (const job of jobs) {
+            if (job.status === JobStatus.PENDING) continue;
+
+            const scheduledStr = job.scheduled_date?.split('T')[0];
+            const completedStr = job.completed_date?.split('T')[0];
+
+            if (scheduledStr) {
+                let list = map.get(scheduledStr);
+                if (!list) {
+                    list = [];
+                    map.set(scheduledStr, list);
+                }
+                list.push(job);
+            }
+
+            if (completedStr && completedStr !== scheduledStr) {
+                let list = map.get(completedStr);
+                if (!list) {
+                    list = [];
+                    map.set(completedStr, list);
+                }
+                list.push(job);
+            }
+        }
+        return map;
+    }, [jobs]);
 
     const getDaysInMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
     const getFirstDayOfMonth = (date: Date) => {
@@ -115,11 +147,7 @@ const Jobs: React.FC = () => {
         for (let day = 1; day <= daysInMonth; day++) {
             const dateStr = `${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
-            const dayJobs = jobs.filter(j =>
-                (j.scheduled_date?.split('T')[0] === dateStr ||
-                    j.completed_date?.split('T')[0] === dateStr) &&
-                j.status !== JobStatus.PENDING
-            );
+            const dayJobs = jobsByDate.get(dateStr) || [];
 
             const dayRevenue = dayJobs.reduce((acc, j) => acc + j.price_quote, 0);
 
