@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { JobStatus, Job } from '../types';
 import { optimizeRoute, generateETAMessage, generateRainDelayMessage } from '../services/geminiService';
 import { useJobs } from '../context/JobContext';
@@ -21,6 +21,24 @@ const Schedule: React.FC = () => {
 
     const scheduledJobs = jobs.filter(j => j.status === JobStatus.SCHEDULED);
     const pendingJobs = jobs.filter(j => j.status === JobStatus.PENDING);
+
+    const scheduledJobsByDate = useMemo(() => {
+        const map = new Map<string, Job[]>();
+        for (const job of jobs) {
+            if (job.status === JobStatus.SCHEDULED && job.scheduled_date) {
+                const d = new Date(job.scheduled_date);
+                const dateKey = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+
+                let list = map.get(dateKey);
+                if (!list) {
+                    list = [];
+                    map.set(dateKey, list);
+                }
+                list.push(job);
+            }
+        }
+        return map;
+    }, [jobs]);
 
     const [isOptimizing, setIsOptimizing] = useState(false);
     const [optimizationReasoning, setOptimizationReasoning] = useState<string | null>(null);
@@ -163,7 +181,8 @@ const Schedule: React.FC = () => {
 
     // Filtered Jobs for the current view
     const getJobsForDate = (date: Date) => {
-        return scheduledJobs.filter(job => job.scheduled_date && isSameDay(new Date(job.scheduled_date), date));
+        const dateKey = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+        return scheduledJobsByDate.get(dateKey) || [];
     };
 
     // Helper to calculate time slots
