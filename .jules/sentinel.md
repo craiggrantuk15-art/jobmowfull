@@ -1,0 +1,4 @@
+## 2025-03-08 - Overly Permissive CORS in Supabase Edge Functions
+**Vulnerability:** Supabase Edge Functions (`create-checkout-session`, `create-portal-session`) were using `Access-Control-Allow-Origin: '*'` with wildcard CORS configurations.
+**Learning:** Returning a wildcard origin allows any website to make cross-origin requests to sensitive endpoints. Furthermore, dynamically returning `'null'` (e.g. `isAllowed ? origin : 'null'`) if an origin is invalid must be avoided, as attackers can bypass this with an `Origin: null` header via sandboxed iframes.
+**Prevention:** Always implement dynamic origin validation against a whitelist (e.g., from an environment variable). Conditionally omit the `Access-Control-Allow-Origin` header entirely for unauthorized origins and include `Vary: Origin` to prevent incorrect caching.
