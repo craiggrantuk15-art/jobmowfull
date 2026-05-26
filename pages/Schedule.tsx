@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { JobStatus, Job } from '../types';
 import { optimizeRoute, generateETAMessage, generateRainDelayMessage } from '../services/geminiService';
 import { useJobs } from '../context/JobContext';
@@ -21,6 +21,27 @@ const Schedule: React.FC = () => {
 
     const scheduledJobs = jobs.filter(j => j.status === JobStatus.SCHEDULED);
     const pendingJobs = jobs.filter(j => j.status === JobStatus.PENDING);
+
+    // ⚡ Bolt Optimization: Pre-index scheduled jobs by local date string
+    // Impact: Avoids expensive O(Days * N) filtering loops in the week/month views,
+    // reducing render time to O(N) by utilizing O(1) Map lookups for each day slot.
+    const jobsByDate = useMemo(() => {
+        const map = new Map<string, Job[]>();
+        for (const job of scheduledJobs) {
+            if (!job.scheduled_date) continue;
+            // Get local date string matching isSameDay logic (YYYY-MM-DD local time)
+            const d = new Date(job.scheduled_date);
+            const dateStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+
+            let list = map.get(dateStr);
+            if (!list) {
+                list = [];
+                map.set(dateStr, list);
+            }
+            list.push(job);
+        }
+        return map;
+    }, [scheduledJobs]);
 
     const [isOptimizing, setIsOptimizing] = useState(false);
     const [optimizationReasoning, setOptimizationReasoning] = useState<string | null>(null);
@@ -163,7 +184,8 @@ const Schedule: React.FC = () => {
 
     // Filtered Jobs for the current view
     const getJobsForDate = (date: Date) => {
-        return scheduledJobs.filter(job => job.scheduled_date && isSameDay(new Date(job.scheduled_date), date));
+        const dateStr = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+        return jobsByDate.get(dateStr) || [];
     };
 
     // Helper to calculate time slots
