@@ -312,6 +312,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                   {/* Notification bell */}
                   <button
                     onClick={handleNotificationToggle}
+                    aria-label={notificationState === 'granted' ? 'Notifications Enabled' : 'Enable Notifications'}
                     className={`hidden md:flex relative p-2 rounded-lg transition-all duration-200 ${notificationState === 'granted'
                       ? 'text-lawn-600 bg-lawn-50 hover:bg-lawn-100'
                       : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'
@@ -331,6 +332,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                   <div className="hidden md:flex items-center gap-1.5">
                     <button
                       onClick={() => setIsUserProfileOpen(true)}
+                      aria-label="Edit Profile"
                       className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-100 transition-colors tooltip-trigger"
                       title="Edit Profile"
                     >
@@ -342,6 +344,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                     <div className="h-5 w-px bg-slate-200 mx-1" />
                     <button
                       onClick={handleLogout}
+                      aria-label="Logout"
                       className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[13px] font-medium text-slate-500 hover:text-red-600 hover:bg-red-50 transition-all duration-200"
                       title="Logout"
                     >
