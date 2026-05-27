@@ -1,0 +1,3 @@
+## 2024-05-18 - Safe deduplication logic requires robust unique key generation
+**Learning:** When generating string-based hash keys using multiple fields (e.g., \`customer_name\` and \`address\`), combining them with a simple separator like \`-\` can lead to key collision edge-cases. Additionally, filtering fields by truthiness (e.g., \`if (customer_name)\`) rather than null-checks can incorrectly exclude valid, falsy string data (like empty strings) from optimizations.
+**Action:** Always use robust delimiters (like \`::\`) or arrays to avoid collision, and perform explicit \`!= null\` or empty string checks when indexing object properties for hash map algorithms.
