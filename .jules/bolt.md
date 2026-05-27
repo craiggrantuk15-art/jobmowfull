@@ -1,0 +1,3 @@
+## 2024-05-24 - Optimize leads aggregation and filtering
+**Learning:** Re-instantiating objects and chained array methods within `useMemo` hooks can cause unnecessary garbage collection and performance degradation when working with large data sets. Also, parsing dates to `Date` objects in a sort function increases iteration overhead significantly when a simple ISO string comparison works identically.
+**Action:** Consolidate array manipulation (mapping, filtering, and spreading) into a single loop using `for` iteration within the `useMemo` hook. For date-based sorting of ISO strings, fallback to direct string comparison.

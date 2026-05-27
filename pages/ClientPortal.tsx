@@ -43,9 +43,22 @@ const ClientPortal: React.FC = () => {
         loadData();
     }, [token]);
 
-    const quotes = useMemo(() => data?.jobs.filter(j => j.status === 'Pending') || [], [data]);
-    const upcomingVisits = useMemo(() => data?.jobs.filter(j => j.status === 'Scheduled') || [], [data]);
-    const history = useMemo(() => data?.jobs.filter(j => j.status === 'Completed') || [], [data]);
+    // ⚡ Bolt Optimization: Consolidate multiple O(N) filter passes into a single O(N) pass.
+    // Impact: Reduces redundant array iterations when categorizing portal jobs by status.
+    const { quotes, upcomingVisits, history } = useMemo(() => {
+        const q: any[] = [];
+        const u: any[] = [];
+        const h: any[] = [];
+
+        if (data?.jobs) {
+            for (const j of data.jobs) {
+                if (j.status === 'Pending') q.push(j);
+                else if (j.status === 'Scheduled') u.push(j);
+                else if (j.status === 'Completed') h.push(j);
+            }
+        }
+        return { quotes: q, upcomingVisits: u, history: h };
+    }, [data]);
 
     if (loading) {
         return (
