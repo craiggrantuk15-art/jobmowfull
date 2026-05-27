@@ -1,0 +1,5 @@
+
+## 2024-05-27 - Supabase Edge Functions Wildcard CORS Restriction
+**Vulnerability:** Edge functions dealing with sensitive actions (like creating Stripe checkout or billing portal sessions) had overly permissive CORS configurations (`'Access-Control-Allow-Origin': '*'`), allowing any website to make authenticated cross-origin requests.
+**Learning:** Hardcoding wildcard CORS headers is a common default but exposes endpoints to unauthorized interactions, particularly if session cookies or tokens are implicitly handled by the browser or inadvertently exposed.
+**Prevention:** Implement dynamic CORS validation. Create a `getCorsHeaders(req)` function that checks the request's `Origin` against a server-configured allowlist (e.g., `Deno.env.get('ALLOWED_ORIGINS')`) and common localhost environments. Always include `Vary: Origin` to ensure intermediate caches handle the dynamic header correctly. Conditionally include the `Access-Control-Allow-Origin` header only if the origin is authorized, avoiding returning a literal string 'null' which attackers can bypass.
