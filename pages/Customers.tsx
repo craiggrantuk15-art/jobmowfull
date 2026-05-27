@@ -62,48 +62,75 @@ const Customers: React.FC = () => {
         longitude: 0
     });
 
-    const allCustomers: AggregatedCustomer[] = useMemo(() => customers.map(customer => {
-        // Find jobs for this customer
-        const customerJobs = jobs.filter(j =>
-            j.customer_id === customer.id ||
-            (j.customer_name === customer.name && j.address === customer.address)
-        );
+    const allCustomers: AggregatedCustomer[] = useMemo(() => {
+        // ⚡ Bolt Optimization: Replace O(M*N) nested loop with O(M+N) map lookups.
+        // Impact: Eliminates redundant iterations over `jobs` for every customer,
+        // vastly improving rendering performance for large datasets.
+        const jobsByCustomerId = new Map<string, Job[]>();
+        const jobsByNameAndAddress = new Map<string, Job[]>();
 
-        const totalJobs = customerJobs.length;
-        let totalSpent = 0;
-        let lastVisit: string | undefined = undefined;
-        let status: 'Active' | 'Lead' | 'Churned' = 'Lead';
-
-        customerJobs.forEach(job => {
-            if (job.status === JobStatus.COMPLETED && job.payment_status === PaymentStatus.PAID) {
-                totalSpent += job.price_quote;
+        for (const job of jobs) {
+            if (job.customer_id != null && job.customer_id !== '') {
+                let list = jobsByCustomerId.get(job.customer_id);
+                if (!list) { list = []; jobsByCustomerId.set(job.customer_id, list); }
+                list.push(job);
             }
-
-            if (job.status === JobStatus.SCHEDULED || job.status === JobStatus.COMPLETED) {
-                status = 'Active';
+            if (job.customer_name != null && job.address != null) {
+                const key = `${job.customer_name}::${job.address}`;
+                let list = jobsByNameAndAddress.get(key);
+                if (!list) { list = []; jobsByNameAndAddress.set(key, list); }
+                list.push(job);
             }
+        }
 
-            if (job.completed_date) {
-                if (!lastVisit || new Date(job.completed_date) > new Date(lastVisit)) {
-                    lastVisit = job.completed_date;
+        return customers.map(customer => {
+            // Find jobs for this customer
+            const jobsById = jobsByCustomerId.get(customer.id) || [];
+            const jobsByDetails = jobsByNameAndAddress.get(`${customer.name}::${customer.address}`) || [];
+
+            // Deduplicate jobs that match both criteria
+            const uniqueJobsMap = new Map<string, Job>();
+            for (const job of jobsById) uniqueJobsMap.set(job.id, job);
+            for (const job of jobsByDetails) uniqueJobsMap.set(job.id, job);
+
+            const customerJobs = Array.from(uniqueJobsMap.values());
+
+            const totalJobs = customerJobs.length;
+            let totalSpent = 0;
+            let lastVisit: string | undefined = undefined;
+            let status: 'Active' | 'Lead' | 'Churned' = 'Lead';
+
+            for (const job of customerJobs) {
+                if (job.status === JobStatus.COMPLETED && job.payment_status === PaymentStatus.PAID) {
+                    totalSpent += job.price_quote;
+                }
+
+                if (job.status === JobStatus.SCHEDULED || job.status === JobStatus.COMPLETED) {
+                    status = 'Active';
+                }
+
+                if (job.completed_date) {
+                    if (!lastVisit || new Date(job.completed_date) > new Date(lastVisit)) {
+                        lastVisit = job.completed_date;
+                    }
                 }
             }
-        });
 
-        return {
-            id: customer.id,
-            name: customer.name,
-            address: customer.address,
-            email: customer.email,
-            phone: customer.phone,
-            totalJobs,
-            totalSpent,
-            lastVisit,
-            status,
-            latitude: customer.latitude,
-            longitude: customer.longitude
-        };
-    }), [customers, jobs]);
+            return {
+                id: customer.id,
+                name: customer.name,
+                address: customer.address,
+                email: customer.email,
+                phone: customer.phone,
+                totalJobs,
+                totalSpent,
+                lastVisit,
+                status,
+                latitude: customer.latitude,
+                longitude: customer.longitude
+            };
+        });
+    }, [customers, jobs]);
 
     const filteredCustomers = useMemo(() => allCustomers.filter(c =>
         (c.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
