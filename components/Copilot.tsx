@@ -151,12 +151,14 @@ const Copilot: React.FC = () => {
             onClick={clearHistory}
             className="p-1.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
             title="Clear History"
+            aria-label="Clear History"
           >
             <X size={16} />
           </button>
           <button
             onClick={() => setIsOpen(false)}
             className="p-1.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+            aria-label="Close Copilot"
           >
             <X size={20} />
           </button>
