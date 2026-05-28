@@ -18,46 +18,52 @@ interface ZoneStatsMap {
 const ProfitHeatmap: React.FC = () => {
   const { jobs, settings } = useJobs();
 
-  const validJobs = jobs.filter(j =>
-    j.status === JobStatus.SCHEDULED ||
-    j.status === JobStatus.COMPLETED
-  );
+  // ⚡ Bolt Optimization: Consolidate chained array methods into a single-pass loop within useMemo.
+  // Impact: Reduces time complexity from O(4N + M log M) to O(N + M log M) and prevents recalculation of zone stats and maxRPH on every render.
+  const { zones, maxRPH } = React.useMemo(() => {
+    const zoneStatsMap: ZoneStatsMap = {};
+    for (const job of jobs) {
+      if (job.status !== JobStatus.SCHEDULED && job.status !== JobStatus.COMPLETED) {
+        continue;
+      }
 
-  const initialStats: ZoneStatsMap = {};
+      let zoneName = 'Unknown';
+      if (job.zone) {
+        zoneName = job.zone;
+      } else if (job.address && job.address.includes(',')) {
+        zoneName = job.address.split(',')[1].trim();
+      }
 
-  const zoneStatsMap = validJobs.reduce((acc: ZoneStatsMap, job: Job) => {
-    // Grouping strategy: Use the assigned zone first, otherwise parse from address
-    let zoneName = 'Unknown';
-    if (job.zone) {
-      zoneName = job.zone;
-    } else if (job.address && job.address.includes(',')) {
-      zoneName = job.address.split(',')[1].trim();
+      if (!zoneStatsMap[zoneName]) {
+        zoneStatsMap[zoneName] = {
+          name: zoneName,
+          totalRevenue: 0,
+          totalHours: 0,
+          revenuePerHour: 0,
+          jobCount: 0
+        };
+      }
+
+      zoneStatsMap[zoneName].totalRevenue += (job.price_quote || 0);
+      zoneStatsMap[zoneName].totalHours += ((job.duration_minutes || 0) / 60);
+      zoneStatsMap[zoneName].jobCount += 1;
     }
 
-    if (!acc[zoneName]) {
-      acc[zoneName] = {
-        name: zoneName,
-        totalRevenue: 0,
-        totalHours: 0,
-        revenuePerHour: 0,
-        jobCount: 0
+    const zoneList: ZoneStats[] = Object.values(zoneStatsMap);
+    const sortedZones = zoneList.map((zone) => {
+      return {
+        ...zone,
+        revenuePerHour: zone.totalHours > 0 ? zone.totalRevenue / zone.totalHours : 0
       };
+    }).sort((a, b) => b.revenuePerHour - a.revenuePerHour);
+
+    let maxRphCalc = 1;
+    if (sortedZones.length > 0 && sortedZones[0].revenuePerHour > 0) {
+      maxRphCalc = sortedZones[0].revenuePerHour; // Since it is sorted descending
     }
 
-    acc[zoneName].totalRevenue += (job.price_quote || 0);
-    acc[zoneName].totalHours += ((job.duration_minutes || 0) / 60);
-    acc[zoneName].jobCount += 1;
-
-    return acc;
-  }, initialStats);
-
-  const zoneList: ZoneStats[] = Object.values(zoneStatsMap);
-  const zones = zoneList.map((zone) => {
-    return {
-      ...zone,
-      revenuePerHour: zone.totalHours > 0 ? zone.totalRevenue / zone.totalHours : 0
-    };
-  }).sort((a, b) => b.revenuePerHour - a.revenuePerHour);
+    return { zones: sortedZones, maxRPH: maxRphCalc };
+  }, [jobs]);
 
   if (zones.length === 0) {
     return (
@@ -67,8 +73,6 @@ const ProfitHeatmap: React.FC = () => {
       </div>
     );
   }
-
-  const maxRPH = Math.max(...zones.map(z => z.revenuePerHour)) || 1;
 
   const getHeatColor = (rph: number) => {
     const high = settings.efficiencyThresholdHigh;
