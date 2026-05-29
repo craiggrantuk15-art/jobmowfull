@@ -252,6 +252,7 @@ const Dashboard: React.FC = () => {
             <button
               onClick={() => setShowNotificationPrompt(false)}
               className="p-2 hover:bg-white/10 rounded-full transition-colors"
+              aria-label="Dismiss notification prompt"
             >
               <X size={18} />
             </button>

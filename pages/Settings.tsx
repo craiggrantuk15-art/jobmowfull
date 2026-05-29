@@ -1076,6 +1076,7 @@ const Settings: React.FC = () => {
                                 type="button"
                                 onClick={() => handleRemoveZone(zone)}
                                 className="text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                                aria-label="Remove operating zone"
                               >
                                 <Trash2 size={14} />
                               </button>
