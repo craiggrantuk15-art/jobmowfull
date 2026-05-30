@@ -1,0 +1,3 @@
+## 2024-05-30 - O(N) consolidation in Context Providers
+**Learning:** React Context providers holding global application state (like `JobContext.tsx`) execute their `useMemo` hooks frequently when underlying state arrays (like `jobs`) update. Having multiple O(N) `.filter()` and `.reduce()` passes in these providers is particularly detrimental to performance because it delays the propagation of new state to all consuming components.
+**Action:** Always consolidate multiple array aggregations inside Context providers into single-pass `for...of` loops, as they are part of the critical render path for the entire application tree.
