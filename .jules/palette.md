@@ -1,0 +1,3 @@
+## 2024-05-18 - Missing ARIA Labels on Icon-Only Close Buttons
+**Learning:** Found a widespread app-specific accessibility pattern where multiple components used icon-only `<button>` tags (containing only `<X />` or `<X size={...} />`) to close modals or sidebars, lacking any `aria-label`. This makes these essential interactive elements invisible to screen readers, preventing visually impaired users from understanding how to dismiss dialogs.
+**Action:** Implemented a sweep to add `aria-label="Close"` to generic modal close buttons and `aria-label="Clear History"` to specific functional buttons across 11 key files. Future UI components must explicitly include `aria-label` attributes on all icon-only interactive elements.

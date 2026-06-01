@@ -194,7 +194,7 @@ const Expenses: React.FC = () => {
                             <h3 className="text-lg font-bold text-slate-800">
                                 {newExpense.title ? 'Add Expense (Copy)' : 'Add New Expense'}
                             </h3>
-                            <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+                            <button aria-label="Close" onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600">
                                 <X size={20} />
                             </button>
                         </div>

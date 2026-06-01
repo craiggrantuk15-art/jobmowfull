@@ -250,7 +250,7 @@ const AdminHelpCenter: React.FC = () => {
                             <h2 className="text-2xl font-black text-slate-900">
                                 {editingArticle ? 'Edit Article' : 'Create New Article'}
                             </h2>
-                            <button onClick={() => setIsModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600">
+                            <button aria-label="Close" onClick={() => setIsModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600">
                                 <X size={24} />
                             </button>
                         </div>

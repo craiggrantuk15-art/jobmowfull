@@ -543,7 +543,7 @@ const Schedule: React.FC = () => {
                             <h3 className="font-bold text-slate-900 flex items-center gap-2">
                                 <MessageCircle size={20} className="text-blue-500" /> Draft ETA
                             </h3>
-                            <button onClick={() => setEtaPreview(null)} className="text-slate-400 hover:text-slate-600">
+                            <button aria-label="Close" onClick={() => setEtaPreview(null)} className="text-slate-400 hover:text-slate-600">
                                 <X size={20} />
                             </button>
                         </div>
@@ -585,7 +585,7 @@ const Schedule: React.FC = () => {
                                 {rainStep === 'config' ? <CloudRain size={20} /> : <CheckCircle size={20} />}
                                 {rainStep === 'config' ? 'Rain Delay Rescheduler' : 'Reschedule Complete'}
                             </h3>
-                            <button onClick={() => setIsRainModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+                            <button aria-label="Close" onClick={() => setIsRainModalOpen(false)} className="text-slate-400 hover:text-slate-600">
                                 <X size={20} />
                             </button>
                         </div>
