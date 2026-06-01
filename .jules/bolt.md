@@ -1,0 +1,3 @@
+## 2024-05-18 - Single-Pass O(N) Array Consolidation in React Renders
+**Learning:** React components handling complex UI state (like `pages/Invoices.tsx`) often accumulate multiple chained `.filter().reduce()` operations and inline `.filter().length` calculations within the JSX. While declarative, this creates hidden O(M*N) performance bottlenecks during every render because the data array is iterated repeatedly.
+**Action:** Always scan for repeated array iterations and inline filters. Refactor them into a single `for...of` loop within a `useMemo` block to simultaneously compute all required derived states (filtered lists, sums, counts) in a single O(N) pass. Hoist string operations (like `.toLowerCase()`) outside the loop to avoid redundant allocations.
