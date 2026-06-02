@@ -99,7 +99,7 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({ job, onClose }) => {
                         <PoundSterling size={20} className="text-lawn-600" />
                         {job.payment_status === PaymentStatus.PAID ? 'Payment Receipt' : 'Invoice'}
                     </h2>
-                    <button onClick={onClose} className="p-1 hover:bg-slate-200 rounded-full text-slate-500">
+                    <button onClick={onClose} aria-label="Close modal" className="p-1 hover:bg-slate-200 rounded-full text-slate-500">
                         <X size={20} />
                     </button>
                 </div>
@@ -183,7 +183,7 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({ job, onClose }) => {
                                     <Star size={18} className="fill-orange-400 text-orange-400" />
                                     Review Request
                                 </div>
-                                <button onClick={() => setShowReviewPrompt(false)} className="text-orange-400 hover:text-orange-600">
+                                <button onClick={() => setShowReviewPrompt(false)} aria-label="Close review prompt" className="text-orange-400 hover:text-orange-600">
                                     <X size={16} />
                                 </button>
                             </div>
@@ -291,7 +291,7 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({ job, onClose }) => {
                             {job.payment_status === PaymentStatus.PAID ? 'Send Receipt' : 'Send Invoice'}
                         </button>
                     </div>
-                    <button className="text-slate-400 hover:text-slate-600 p-2">
+                    <button aria-label="Print invoice" className="text-slate-400 hover:text-slate-600 p-2">
                         <Printer size={20} />
                     </button>
                 </div>
