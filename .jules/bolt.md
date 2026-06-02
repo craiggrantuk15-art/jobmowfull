@@ -1,0 +1,3 @@
+## 2024-11-20 - Array Allocation and Map Consolidation
+**Learning:** In React components aggregating diverse data sources (like `Leads.tsx` merging `leads`, `embedSubmissions`, and `pendingJobs`), combining array restructuring (via `.map()`) and filtering into a single loop instead of separate `useMemo` blocks dramatically reduces memory allocation overhead and redundant iterations.
+**Action:** Always look for chained `.map()` and `.filter()` operations on large arrays or concatenated arrays. Refactor them into a single `for...of` loop within a single `useMemo` block that both maps to the final structure and applies search/filter criteria simultaneously.
