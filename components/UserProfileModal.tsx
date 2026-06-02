@@ -46,6 +46,7 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ isOpen, onClose }) 
                     </h2>
                     <button
                         onClick={onClose}
+                        aria-label="Close edit profile modal"
                         className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
                     >
                         <X size={20} />
