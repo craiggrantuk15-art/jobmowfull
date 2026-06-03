@@ -7,14 +7,33 @@ const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') as string, {
     httpClient: Stripe.createFetchHttpClient(),
 })
 
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+const getCorsHeaders = (req: Request) => {
+    // 🛡️ Sentinel Security Enhancement: Dynamic CORS validation
+    const allowedOrigins = Deno.env.get('ALLOWED_ORIGINS');
+    const origin = req.headers.get('origin');
+
+    const headers: Record<string, string> = {
+        'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    };
+
+    if (!allowedOrigins) {
+        // Fallback to wildcard if not configured to prevent breakage
+        headers['Access-Control-Allow-Origin'] = '*';
+        return headers;
+    }
+
+    const origins = allowedOrigins.split(',').map(o => o.trim());
+    if (origin && origins.includes(origin)) {
+        headers['Access-Control-Allow-Origin'] = origin;
+    }
+    // Note: If origin is not allowed, we omit the Access-Control-Allow-Origin header
+
+    return headers;
 }
 
 serve(async (req) => {
     if (req.method === 'OPTIONS') {
-        return new Response('ok', { headers: corsHeaders })
+        return new Response('ok', { headers: getCorsHeaders(req) })
     }
 
     try {
@@ -109,7 +128,7 @@ serve(async (req) => {
         return new Response(
             JSON.stringify({ url: session.url }),
             {
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+                headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
                 status: 200,
             }
         )
@@ -117,7 +136,7 @@ serve(async (req) => {
         return new Response(
             JSON.stringify({ error: error.message }),
             {
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+                headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
                 status: 400,
             }
         )
