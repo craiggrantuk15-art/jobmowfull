@@ -134,6 +134,9 @@ const HelpCenter: React.FC = () => {
                         <div
                             key={i}
                             onClick={() => setSelectedCategory(cat.title)}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedCategory(cat.title); } }}
                             className={`group p-10 rounded-[2.5rem] border transition-all cursor-pointer ${selectedCategory === cat.title
                                 ? 'bg-slate-900 border-slate-900 shadow-xl shadow-slate-200'
                                 : 'bg-white border-slate-100 shadow-sm hover:shadow-xl hover:shadow-slate-200/50 hover:border-slate-200'
