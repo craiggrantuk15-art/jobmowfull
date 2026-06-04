@@ -414,6 +414,7 @@ const Customers: React.FC = () => {
                                 </div>
                             </div>
                             <button
+                                aria-label="Close customer details"
                                 onClick={() => setSelectedCustomerId(null)}
                                 className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded-full transition-colors"
                             >
@@ -663,7 +664,7 @@ const Customers: React.FC = () => {
                     <div className="bg-white rounded-none sm:rounded-xl max-w-md w-full h-full sm:h-auto shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col">
                         <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
                             <h3 className="text-lg font-bold text-slate-800">Edit Customer Profile</h3>
-                            <button onClick={() => setIsEditModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+                            <button aria-label="Close edit profile modal" onClick={() => setIsEditModalOpen(false)} className="text-slate-400 hover:text-slate-600">
                                 <X size={20} />
                             </button>
                         </div>
@@ -753,7 +754,7 @@ const Customers: React.FC = () => {
                                 </div>
                                 <h3 className="text-lg font-bold text-slate-900 tracking-tight">Log Communication</h3>
                             </div>
-                            <button onClick={() => setIsLogCommModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-all">
+                            <button aria-label="Close log communication modal" onClick={() => setIsLogCommModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-all">
                                 <X size={20} />
                             </button>
                         </div>
@@ -858,7 +859,7 @@ const Customers: React.FC = () => {
                                 </div>
                                 <h3 className="text-lg font-bold text-slate-900 tracking-tight">Add New Property</h3>
                             </div>
-                            <button onClick={() => setIsAddPropertyModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-all">
+                            <button aria-label="Close add property modal" onClick={() => setIsAddPropertyModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-all">
                                 <X size={20} />
                             </button>
                         </div>
