@@ -7,14 +7,36 @@ const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') as string, {
     httpClient: Stripe.createFetchHttpClient(),
 })
 
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+// 🛡️ Sentinel Optimization: Dynamic CORS Origin Validation
+// Validates Origin against ALLOWED_ORIGINS to prevent permissive cross-origin requests.
+const getCorsHeaders = (req: Request) => {
+    const allowedOriginsStr = Deno.env.get('ALLOWED_ORIGINS');
+    const requestOrigin = req.headers.get('origin');
+
+    // Fallback to '*' to prevent breaking changes if ALLOWED_ORIGINS is not set
+    let originToAllow = '*';
+
+    if (allowedOriginsStr && requestOrigin) {
+        const allowedOrigins = allowedOriginsStr.split(',').map((o: string) => o.trim());
+        if (allowedOrigins.includes(requestOrigin)) {
+            originToAllow = requestOrigin;
+        } else {
+            // Omit Access-Control-Allow-Origin to fail securely instead of returning 'null'
+            return {
+                'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+            } as Record<string, string>;
+        }
+    }
+
+    return {
+        'Access-Control-Allow-Origin': originToAllow,
+        'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    } as Record<string, string>;
+};
 
 serve(async (req) => {
     if (req.method === 'OPTIONS') {
-        return new Response('ok', { headers: corsHeaders })
+        return new Response('ok', { headers: getCorsHeaders(req) })
     }
 
     try {
@@ -55,12 +77,12 @@ serve(async (req) => {
         })
 
         return new Response(JSON.stringify({ url: session.url }), {
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
             status: 200,
         })
     } catch (error: any) {
         return new Response(JSON.stringify({ error: error.message }), {
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
             status: 400,
         })
     }
