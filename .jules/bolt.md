@@ -1,0 +1,3 @@
+## 2024-05-18 - Consolidate inline array iterations in UI Components
+**Learning:** React components (like `Invoices.tsx`) often perform multiple inline `filter` and `reduce` operations directly in the render path to derive state (e.g., separating paid vs. unpaid invoices, summing totals). This results in multiple O(N) traversals on every render and creates unnecessary intermediate array allocations, increasing garbage collection overhead.
+**Action:** Always identify scattered inline array aggregations (like `.filter(condition).length` alongside `.reduce(...)`) and consolidate them into a single `useMemo` block that iterates over the source array once using a `for...of` loop, calculating all derived metrics simultaneously.
