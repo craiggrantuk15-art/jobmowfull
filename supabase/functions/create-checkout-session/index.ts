@@ -7,14 +7,35 @@ const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') as string, {
     httpClient: Stripe.createFetchHttpClient(),
 })
 
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+// 🛡️ Sentinel: Dynamic CORS validation based on allowed origins to prevent unauthorized access
+const getCorsHeaders = (req: Request) => {
+    const allowedOrigins = Deno.env.get('ALLOWED_ORIGINS')?.split(',').map(s => s.trim()) || [];
+    const origin = req.headers.get('origin');
+
+    // Fallback permissive default if ALLOWED_ORIGINS is not configured yet (avoids breaking production)
+    if (allowedOrigins.length === 0) {
+        return {
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+        };
+    }
+
+    const headers: Record<string, string> = {
+        'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    };
+
+    if (origin && allowedOrigins.includes(origin)) {
+        headers['Access-Control-Allow-Origin'] = origin;
+    }
+
+    return headers;
 }
 
-serve(async (req) => {
+
+
+serve(async (req: Request) => {
     if (req.method === 'OPTIONS') {
-        return new Response('ok', { headers: corsHeaders })
+        return new Response('ok', { headers: getCorsHeaders(req) })
     }
 
     try {
@@ -109,7 +130,7 @@ serve(async (req) => {
         return new Response(
             JSON.stringify({ url: session.url }),
             {
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+                headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
                 status: 200,
             }
         )
@@ -117,7 +138,7 @@ serve(async (req) => {
         return new Response(
             JSON.stringify({ error: error.message }),
             {
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+                headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
                 status: 400,
             }
         )

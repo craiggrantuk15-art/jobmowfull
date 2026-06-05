@@ -1,0 +1,4 @@
+## 2024-05-31 - Overly Permissive CORS Headers in Edge Functions
+**Vulnerability:** Supabase Edge Functions (`create-checkout-session`, `create-portal-session`) used a hardcoded, overly permissive wildcard CORS header (`'Access-Control-Allow-Origin': '*'`), allowing any website to make authenticated requests to these endpoints if they obtained a user's token.
+**Learning:** Hardcoding wildcard CORS headers is often done during initial development or for public APIs, but it poses a severe risk for authenticated state-changing endpoints (like Stripe integrations). It exposes the API to unauthorized cross-origin requests.
+**Prevention:** Always implement dynamic CORS validation for edge functions using an environment variable (e.g., `ALLOWED_ORIGINS`). Apply `.split(',').map(s => s.trim())` to handle spaces in comma-separated lists, and use a safe fallback mechanism to prevent breaking production if the variable is missing during deployment.
