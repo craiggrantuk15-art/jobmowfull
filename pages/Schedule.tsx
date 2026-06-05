@@ -299,6 +299,9 @@ const Schedule: React.FC = () => {
                                     key={job.id}
                                     onClick={() => setViewJob(job)}
                                     className="bg-white p-3 rounded-lg border border-slate-200 shadow-sm opacity-90 hover:opacity-100 group cursor-pointer hover:border-blue-300 transition-all"
+                                    role="button"
+                                    tabIndex={0}
+                                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setViewJob(job); } }}
                                 >
                                     <div className="flex justify-between items-start">
                                         <span className="font-medium text-slate-800 text-sm">{job.customer_name}</span>
@@ -370,6 +373,9 @@ const Schedule: React.FC = () => {
                                                         ? 'bg-blue-50 border-blue-200 hover:bg-blue-100 hover:border-blue-300'
                                                         : 'bg-emerald-50 border-emerald-100 hover:bg-emerald-100 hover:border-emerald-200'
                                                         }`}
+                                                    role="button"
+                                                    tabIndex={0}
+                                                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setViewJob(job); } }}
                                                 >
                                                     <div className="absolute top-0 bottom-0 -left-[33px] w-0.5 bg-slate-200 group-last:bg-transparent">
                                                         <div className={`absolute top-4 -left-[5px] w-[11px] h-[11px] rounded-full border-2 border-white ring-1 ${job.is_rain_delayed ? 'bg-blue-500 ring-blue-100' : 'bg-emerald-500 ring-emerald-100'}`}></div>
@@ -462,6 +468,9 @@ const Schedule: React.FC = () => {
                                                                 key={job.id}
                                                                 onClick={() => setViewJob(job)}
                                                                 className="text-[10px] p-1.5 rounded bg-emerald-100 border border-emerald-200 text-emerald-800 truncate cursor-pointer hover:bg-emerald-200 transition-all font-medium"
+                                                                role="button"
+                                                                tabIndex={0}
+                                                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setViewJob(job); } }}
                                                             >
                                                                 {job.customer_name}
                                                             </div>
@@ -511,6 +520,9 @@ const Schedule: React.FC = () => {
                                                                 key={job.id}
                                                                 onClick={() => setViewJob(job)}
                                                                 className="text-[9px] px-1 py-0.5 rounded bg-emerald-100/70 border border-emerald-200/50 text-emerald-800 truncate cursor-pointer hover:bg-emerald-200 transition-all font-medium"
+                                                                role="button"
+                                                                tabIndex={0}
+                                                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setViewJob(job); } }}
                                                             >
                                                                 {job.customer_name}
                                                             </div>

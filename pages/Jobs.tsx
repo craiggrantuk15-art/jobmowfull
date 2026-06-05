@@ -149,6 +149,9 @@ const Jobs: React.FC = () => {
                                             ? 'bg-red-50 text-red-500 border-red-100 decoration-line-through'
                                             : 'bg-emerald-50 text-emerald-700 border-emerald-100 hover:bg-emerald-100 hover:border-emerald-300'
                                     }`}
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setViewJob(job); } }}
                             >
                                 {job.is_rain_delayed && <CloudRain size={8} className="inline mr-1" />}
                                 {job.customer_name}
@@ -233,7 +236,7 @@ const Jobs: React.FC = () => {
                             </div>
                         ) : (
                             filteredJobs.map(job => (
-                                <div key={job.id} onClick={() => setViewJob(job)} className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:border-lawn-300 transition-all cursor-pointer group">
+                                <div key={job.id} onClick={() => setViewJob(job)} className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:border-lawn-300 transition-all cursor-pointer group" role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setViewJob(job); } }}>
                                     <div className="flex flex-col md:flex-row justify-between gap-4">
                                         <div className="flex-1">
                                             <div className="flex items-center gap-3 mb-2">
