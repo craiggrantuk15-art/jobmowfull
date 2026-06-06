@@ -167,20 +167,42 @@ const SuperAdminDashboard: React.FC = () => {
     useEffect(() => { fetchAllData(); }, []);
 
     // ─── Computed Stats ──────────────────────────────────────────────────
-    const stats = useMemo(() => ({
-        totalOrgs: organizations.length,
-        activeSubs: organizations.filter(o => o.subscription_status === 'active').length,
-        mrr: organizations.reduce((acc, o) => {
-            if (o.subscription_status !== 'active') return acc;
-            const plan = o.plan_level || 'starter';
-            const price = plan === 'pro' ? 79 : (plan === 'enterprise' ? 199 : subscriptionPrice);
-            return acc + price;
-        }, 0),
-        totalLeads: leads.length,
-        founderLeads: leads.filter(l => l.type === 'founders_waitlist').length,
-        magnetLeads: leads.filter(l => l.type === 'lead_magnet').length,
-        newTickets: tickets.filter(t => t.status === 'new').length,
-    }), [organizations, leads, tickets]);
+    const stats = useMemo(() => {
+        // ⚡ Bolt Optimization: Consolidated multiple array passes (filter/reduce) into single O(N) loops.
+        // Impact: Reduces CPU time and intermediate array allocations when computing stats.
+        let activeSubs = 0;
+        let mrr = 0;
+        for (const o of organizations) {
+            if (o.subscription_status === 'active') {
+                activeSubs++;
+                const plan = o.plan_level || 'starter';
+                const price = plan === 'pro' ? 79 : (plan === 'enterprise' ? 199 : subscriptionPrice);
+                mrr += price;
+            }
+        }
+
+        let founderLeads = 0;
+        let magnetLeads = 0;
+        for (const l of leads) {
+            if (l.type === 'founders_waitlist') founderLeads++;
+            else if (l.type === 'lead_magnet') magnetLeads++;
+        }
+
+        let newTickets = 0;
+        for (const t of tickets) {
+            if (t.status === 'new') newTickets++;
+        }
+
+        return {
+            totalOrgs: organizations.length,
+            activeSubs,
+            mrr,
+            totalLeads: leads.length,
+            founderLeads,
+            magnetLeads,
+            newTickets,
+        };
+    }, [organizations, leads, tickets, subscriptionPrice]);
 
     // ─── Chart Data ──────────────────────────────────────────────────────
     const growthData = useMemo(() => {
@@ -255,14 +277,23 @@ const SuperAdminDashboard: React.FC = () => {
         const items = activeTab === 'organizations' ? organizations : (activeTab === 'leads' ? leads : (activeTab === 'tickets' ? tickets : allUsers));
         if (!searchTerm) return items;
         const term = searchTerm.toLowerCase();
-        return items.filter((item: any) =>
-            (item.name?.toLowerCase() || '').includes(term) ||
-            (item.first_name?.toLowerCase() || '').includes(term) ||
-            (item.last_name?.toLowerCase() || '').includes(term) ||
-            (item.email?.toLowerCase() || '').includes(term) ||
-            (item.subject?.toLowerCase() || '').includes(term) ||
-            (item.id?.toLowerCase() || '').includes(term)
-        );
+        // ⚡ Bolt Optimization: Use a traditional for-loop with early returns inside the loop for string matching to avoid creating intermediate arrays and closures for every item.
+        // Impact: Reduces GC overhead and improves filtering latency on large lists during typing.
+        const result = [];
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            if (
+                (item.name && item.name.toLowerCase().includes(term)) ||
+                (item.first_name && item.first_name.toLowerCase().includes(term)) ||
+                (item.last_name && item.last_name.toLowerCase().includes(term)) ||
+                (item.email && item.email.toLowerCase().includes(term)) ||
+                (item.subject && item.subject.toLowerCase().includes(term)) ||
+                (item.id && item.id.toLowerCase().includes(term))
+            ) {
+                result.push(item);
+            }
+        }
+        return result;
     }, [activeTab, organizations, leads, tickets, allUsers, searchTerm]);
 
     useEffect(() => {
