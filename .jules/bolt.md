@@ -1,0 +1,3 @@
+## 2024-06-06 - Array Search Filter GC Overhead
+**Learning:** Chaining array methods like `.filter()` with multiple internal string evaluations (e.g., `(item.name || '').toLowerCase().includes(term) || (item.email || '').toLowerCase().includes(term)`) inside React `useMemo` blocks creates significant garbage collection overhead and function closures on every render or keystroke, particularly on large administrative dashboards (e.g., `SuperAdminDashboard.tsx`).
+**Action:** Replace `.filter()` calls used for global search on large datasets with standard `for` loops containing the search conditions. This bypasses the creation of intermediate arrays and closure allocations, drastically improving keystroke latency.
