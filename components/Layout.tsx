@@ -80,6 +80,8 @@ const NavDropdown: React.FC<{
     >
       <button
         onClick={() => setOpen(o => !o)}
+        aria-expanded={open}
+        aria-haspopup="true"
         className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[13px] font-semibold transition-all duration-200 ${isAnyActive
           ? 'text-lawn-700 bg-lawn-50'
           : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100'
