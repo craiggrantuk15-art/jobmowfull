@@ -39,27 +39,38 @@ const Dashboard: React.FC = () => {
   };
 
   // Calculate 7-day revenue data
+  // ⚡ Bolt Optimization: Changed O(7*N) nested filter/reduce to O(N) single-pass with Map
+  // Impact: Eliminates 7 full array iterations and intermediate allocations for revenue chart
   const revenueChartData = useMemo(() => {
     const days = 7;
     const data = [];
     const today = new Date();
+    const revenueMap = new Map<string, number>();
+
+    // Pre-populate dates
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(d.getDate() - i);
+      revenueMap.set(d.toISOString().split('T')[0], 0);
+    }
+
+    // Single pass through jobs
+    for (const j of jobs) {
+      if (j.status === JobStatus.COMPLETED && j.payment_status === PaymentStatus.PAID && j.completed_date) {
+        const dateStr = j.completed_date.split('T')[0];
+        if (revenueMap.has(dateStr)) {
+          revenueMap.set(dateStr, revenueMap.get(dateStr)! + j.price_quote);
+        }
+      }
+    }
 
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(d.getDate() - i);
       const dateStr = d.toISOString().split('T')[0];
-
-      const dailyRevenue = jobs
-        .filter(j =>
-          j.status === JobStatus.COMPLETED &&
-          j.payment_status === PaymentStatus.PAID &&
-          j.completed_date?.startsWith(dateStr)
-        )
-        .reduce((sum, j) => sum + j.price_quote, 0);
-
       data.push({
         name: d.toLocaleDateString('en-GB', { weekday: 'short' }),
-        revenue: dailyRevenue,
+        revenue: revenueMap.get(dateStr) || 0,
         rawDate: dateStr
       });
     }
@@ -67,48 +78,54 @@ const Dashboard: React.FC = () => {
   }, [jobs]);
 
   // Calculate revenue trend (last 7 days vs previous 7 days)
+  // ⚡ Bolt Optimization: Replaced dual filter().reduce() chains with single O(N) loop
+  // Impact: Eliminates 4 array passes and intermediate allocations for trend calculation
   const revenueTrend = useMemo(() => {
-    const today = new Date();
-    const last7DaysTotal = jobs
-      .filter(j => {
-        if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) return false;
-        const jobDate = new Date(j.completed_date);
-        const diffDays = (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24);
-        return diffDays >= 0 && diffDays < 7;
-      })
-      .reduce((sum, j) => sum + j.price_quote, 0);
+    const todayTime = new Date().getTime();
+    let last7DaysTotal = 0;
+    let prev7DaysTotal = 0;
 
-    const prev7DaysTotal = jobs
-      .filter(j => {
-        if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) return false;
-        const jobDate = new Date(j.completed_date);
-        const diffDays = (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24);
-        return diffDays >= 7 && diffDays < 14;
-      })
-      .reduce((sum, j) => sum + j.price_quote, 0);
+    for (const j of jobs) {
+      if (j.status === JobStatus.COMPLETED && j.payment_status === PaymentStatus.PAID && j.completed_date) {
+        const jobTime = new Date(j.completed_date).getTime();
+        const diffDays = (todayTime - jobTime) / (1000 * 3600 * 24);
+        if (diffDays >= 0 && diffDays < 7) {
+          last7DaysTotal += j.price_quote;
+        } else if (diffDays >= 7 && diffDays < 14) {
+          prev7DaysTotal += j.price_quote;
+        }
+      }
+    }
 
     if (prev7DaysTotal === 0) return last7DaysTotal > 0 ? 100 : 0;
     return ((last7DaysTotal - prev7DaysTotal) / prev7DaysTotal) * 100;
   }, [jobs]);
 
   // Calculate weekly profit (last 7 days)
+  // ⚡ Bolt Optimization: Consolidated separate filter() and reduce() passes into single-pass loops
+  // Impact: Reduces complexity from O(4N) to O(N) for jobs and expenses
   const weeklyMetrics = useMemo(() => {
-    const today = new Date();
-    const last7DaysJobs = jobs.filter(j => {
-      if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) return false;
-      const jobDate = new Date(j.completed_date);
-      const diffDays = (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24);
-      return diffDays >= 0 && diffDays < 7;
-    });
+    const todayTime = new Date().getTime();
+    let weeklyRevenue = 0;
+    let weeklyExpenses = 0;
 
-    const last7DaysExpenses = expenses.filter(e => {
-      const expDate = new Date(e.date);
-      const diffDays = (today.getTime() - expDate.getTime()) / (1000 * 3600 * 24);
-      return diffDays >= 0 && diffDays < 7;
-    });
+    for (const j of jobs) {
+      if (j.status === JobStatus.COMPLETED && j.payment_status === PaymentStatus.PAID && j.completed_date) {
+        const jobTime = new Date(j.completed_date).getTime();
+        const diffDays = (todayTime - jobTime) / (1000 * 3600 * 24);
+        if (diffDays >= 0 && diffDays < 7) {
+          weeklyRevenue += j.price_quote;
+        }
+      }
+    }
 
-    const weeklyRevenue = last7DaysJobs.reduce((sum, j) => sum + j.price_quote, 0);
-    const weeklyExpenses = last7DaysExpenses.reduce((sum, e) => sum + e.amount, 0);
+    for (const e of expenses) {
+      const expTime = new Date(e.date).getTime();
+      const diffDays = (todayTime - expTime) / (1000 * 3600 * 24);
+      if (diffDays >= 0 && diffDays < 7) {
+        weeklyExpenses += e.amount;
+      }
+    }
 
     return {
       revenue: weeklyRevenue,
@@ -175,18 +192,24 @@ const Dashboard: React.FC = () => {
 
   // Monthly Revenue Goal (Example: £5000)
   const monthlyRevenueGoal = settings?.monthlyGoal || 5000;
+  // ⚡ Bolt Optimization: Converted filter().reduce() chain to O(N) single-pass loop
+  // Impact: Eliminates array allocation and reduces iteration count
   const monthlyRevenue = useMemo(() => {
     const startOfMonth = new Date();
     startOfMonth.setDate(1);
     startOfMonth.setHours(0, 0, 0, 0);
+    const startOfMonthTime = startOfMonth.getTime();
 
-    return jobs
-      .filter(j =>
-        j.status === JobStatus.COMPLETED &&
-        j.payment_status === PaymentStatus.PAID &&
-        j.completed_date && new Date(j.completed_date) >= startOfMonth
-      )
-      .reduce((sum, j) => sum + j.price_quote, 0);
+    let sum = 0;
+    for (const j of jobs) {
+      if (j.status === JobStatus.COMPLETED &&
+          j.payment_status === PaymentStatus.PAID &&
+          j.completed_date &&
+          new Date(j.completed_date).getTime() >= startOfMonthTime) {
+        sum += j.price_quote;
+      }
+    }
+    return sum;
   }, [jobs]);
 
   const goalProgress = Math.min(100, (monthlyRevenue / monthlyRevenueGoal) * 100);
