@@ -1,0 +1,4 @@
+## 2024-06-07 - Dynamic CORS Headers in Edge Functions
+**Vulnerability:** Supabase Edge Functions (`create-portal-session` and `create-checkout-session`) were using a static wildcard `Access-Control-Allow-Origin: *` header, potentially allowing arbitrary domains to trigger authenticated checkout flows.
+**Learning:** Returning a wildcard allows any cross-origin site to interact with the API. Even though the API checks the Supabase authorization token, protecting against CSRF and related cross-origin abuse vectors requires strict origin enforcement via dynamic CORS.
+**Prevention:** Implement a dynamic CORS header function (`getCorsHeaders`) that reads allowed origins from a comma-separated environment variable (`ALLOWED_ORIGINS`). Split, trim, and match the incoming request's `Origin` header. Crucially, provide a fallback (like `*` or a known safe default) if the environment variable is missing to prevent breaking production during deployment transitions.
