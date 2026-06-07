@@ -157,6 +157,7 @@ const Copilot: React.FC = () => {
           <button
             onClick={() => setIsOpen(false)}
             className="p-1.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+            aria-label="Close Copilot"
           >
             <X size={20} />
           </button>
