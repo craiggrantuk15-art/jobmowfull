@@ -1,0 +1,3 @@
+## 2024-06-07 - Pervasive Missing ARIA Labels on Icon Buttons
+**Learning:** The application extensively uses Lucide icons within `<button>` elements (e.g., `X` for close, `Chevron` for navigation) without providing accessible names via `aria-label` or visually hidden text. This is a recurring anti-pattern across Modals, Dashboards, and Settings panels, making the UI difficult to navigate for screen reader users.
+**Action:** When working on existing interactive elements or reviewing PRs, explicitly check for and add `aria-label` to all icon-only buttons. Consider documenting this requirement in a central UI component guide to prevent regression.
