@@ -1,0 +1,4 @@
+
+## 2024-03-24 - Interactive Card Accessibility Pattern
+**Learning:** Found a recurring pattern in the app (`pages/Customers.tsx`, `pages/Jobs.tsx`) where interactive cards (like customer or job summaries) were implemented using `div` elements with an `onClick` handler but completely lacked semantic accessibility attributes. Because they lacked `role="button"`, `tabIndex={0}`, an `onKeyDown` handler, and focus styles, screen readers wouldn't announce them correctly as interactive, and keyboard users could not navigate or trigger them.
+**Action:** When adding interactive non-button elements (like cards or rows) in this app, always explicitly add `role="button"`, `tabIndex={0}`, an `onKeyDown` handler that supports `e.key === 'Enter' || e.key === ' '` (with `e.preventDefault()`), and `focus-visible` styles to ensure complete keyboard navigation and screen reader support.
