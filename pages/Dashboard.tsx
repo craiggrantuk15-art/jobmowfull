@@ -39,31 +39,47 @@ const Dashboard: React.FC = () => {
   };
 
   // Calculate 7-day revenue data
+  // ⚡ Bolt Optimization: Replace O(7N) nested .filter().reduce() loops with single O(N) map pass
+  // Impact: Reduces operations from 7*jobs.length to jobs.length, eliminating heavy intermediate arrays
   const revenueChartData = useMemo(() => {
     const days = 7;
-    const data = [];
     const today = new Date();
+
+    // Pre-initialize revenue map and target dates to avoid parsing repeatedly
+    const revenueMap = new Map<string, number>();
+    const dateList: { name: string, dateStr: string }[] = [];
 
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(d.getDate() - i);
       const dateStr = d.toISOString().split('T')[0];
-
-      const dailyRevenue = jobs
-        .filter(j =>
-          j.status === JobStatus.COMPLETED &&
-          j.payment_status === PaymentStatus.PAID &&
-          j.completed_date?.startsWith(dateStr)
-        )
-        .reduce((sum, j) => sum + j.price_quote, 0);
-
-      data.push({
+      revenueMap.set(dateStr, 0);
+      dateList.push({
         name: d.toLocaleDateString('en-GB', { weekday: 'short' }),
-        revenue: dailyRevenue,
-        rawDate: dateStr
+        dateStr
       });
     }
-    return data;
+
+    // Single pass over jobs
+    for (let i = 0; i < jobs.length; i++) {
+        const j = jobs[i];
+        if (
+            j.status === JobStatus.COMPLETED &&
+            j.payment_status === PaymentStatus.PAID &&
+            j.completed_date
+        ) {
+            const dateStr = j.completed_date.split('T')[0];
+            if (revenueMap.has(dateStr)) {
+                revenueMap.set(dateStr, revenueMap.get(dateStr)! + j.price_quote);
+            }
+        }
+    }
+
+    return dateList.map(item => ({
+        name: item.name,
+        revenue: revenueMap.get(item.dateStr) || 0,
+        rawDate: item.dateStr
+    }));
   }, [jobs]);
 
   // Calculate revenue trend (last 7 days vs previous 7 days)
