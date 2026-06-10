@@ -322,8 +322,16 @@ const Customers: React.FC = () => {
                         {filteredCustomers.map((customer) => (
                             <div
                                 key={customer.id}
+                                role="button"
+                                tabIndex={0}
                                 onClick={() => setSelectedCustomerId(customer.id)}
-                                className="p-5 hover:bg-slate-50 transition-colors group cursor-pointer"
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        setSelectedCustomerId(customer.id);
+                                    }
+                                }}
+                                className="p-5 hover:bg-slate-50 transition-colors group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-lawn-500"
                             >
                                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                                     <div className="flex-1">
@@ -414,8 +422,9 @@ const Customers: React.FC = () => {
                                 </div>
                             </div>
                             <button
+                                aria-label="Close details"
                                 onClick={() => setSelectedCustomerId(null)}
-                                className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded-full transition-colors"
+                                className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lawn-500"
                             >
                                 <X size={24} />
                             </button>
