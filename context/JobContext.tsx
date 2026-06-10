@@ -786,33 +786,47 @@ export const JobProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const jobStats = useMemo(() => {
+    // ⚡ Bolt Optimization: Consolidate multiple chained .filter() and .reduce() calls into a single-pass loop.
+    // Impact: Reduces O(8N) complexity to O(N) by eliminating multiple intermediate array allocations.
     const today = new Date().toISOString().split('T')[0];
-    const scheduledToday = jobs.filter(j =>
-      j.status === JobStatus.SCHEDULED &&
-      j.scheduled_date?.startsWith(today)
-    ).length;
 
-    const revenue = jobs.reduce(
-      (acc, j) => acc + (j.status === JobStatus.COMPLETED && j.payment_status === PaymentStatus.PAID ? j.price_quote : 0),
-      0
-    );
+    let pending = 0;
+    let scheduled = 0;
+    let scheduledToday = 0;
+    let completed = 0;
+    let revenue = 0;
+    let unpaid = 0;
+    let jobsWithQuotesCount = 0;
+    let totalQuoteValue = 0;
 
-    const totalExpenses = expenses.reduce((acc, e) => acc + e.amount, 0) + jobCosts.reduce((acc, jc) => acc + jc.amount, 0);
-    const unpaid = jobs.reduce(
-      (acc, j) => acc + (j.status === JobStatus.COMPLETED && j.payment_status === PaymentStatus.UNPAID ? j.price_quote : 0),
-      0
-    );
+    for (const j of jobs) {
+      if (j.status === JobStatus.PENDING) pending++;
+      else if (j.status === JobStatus.SCHEDULED) {
+        scheduled++;
+        if (j.scheduled_date?.startsWith(today)) scheduledToday++;
+      } else if (j.status === JobStatus.COMPLETED) {
+        completed++;
+        if (j.payment_status === PaymentStatus.PAID) revenue += j.price_quote;
+        else if (j.payment_status === PaymentStatus.UNPAID) unpaid += j.price_quote;
+      }
 
-    const jobsWithQuotes = jobs.filter(j => j.price_quote > 0);
-    const avgJobValue = jobsWithQuotes.length > 0
-      ? jobsWithQuotes.reduce((acc, j) => acc + j.price_quote, 0) / jobsWithQuotes.length
-      : 35; // Default fallback
+      if (j.price_quote > 0) {
+        jobsWithQuotesCount++;
+        totalQuoteValue += j.price_quote;
+      }
+    }
+
+    let totalExpenses = 0;
+    for (const e of expenses) totalExpenses += e.amount;
+    for (const jc of jobCosts) totalExpenses += jc.amount;
+
+    const avgJobValue = jobsWithQuotesCount > 0 ? totalQuoteValue / jobsWithQuotesCount : 35;
 
     return {
-      pending: jobs.filter((j) => j.status === JobStatus.PENDING).length,
-      scheduled: jobs.filter((j) => j.status === JobStatus.SCHEDULED).length,
+      pending,
+      scheduled,
       scheduledToday,
-      completed: jobs.filter((j) => j.status === JobStatus.COMPLETED).length,
+      completed,
       revenue,
       outstanding: unpaid,
       unpaid,
