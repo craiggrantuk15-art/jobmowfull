@@ -68,24 +68,22 @@ const Dashboard: React.FC = () => {
 
   // Calculate revenue trend (last 7 days vs previous 7 days)
   const revenueTrend = useMemo(() => {
-    const today = new Date();
-    const last7DaysTotal = jobs
-      .filter(j => {
-        if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) return false;
-        const jobDate = new Date(j.completed_date);
-        const diffDays = (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24);
-        return diffDays >= 0 && diffDays < 7;
-      })
-      .reduce((sum, j) => sum + j.price_quote, 0);
+    // Optimization: Replaced O(N) chained .filter().reduce() passes with a single-pass for...of loop
+    // to avoid intermediate array allocations and reduce iteration overhead when processing jobs.
+    const todayTime = new Date().getTime();
+    let last7DaysTotal = 0;
+    let prev7DaysTotal = 0;
 
-    const prev7DaysTotal = jobs
-      .filter(j => {
-        if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) return false;
-        const jobDate = new Date(j.completed_date);
-        const diffDays = (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24);
-        return diffDays >= 7 && diffDays < 14;
-      })
-      .reduce((sum, j) => sum + j.price_quote, 0);
+    for (const j of jobs) {
+      if (j.status === JobStatus.COMPLETED && j.payment_status === PaymentStatus.PAID && j.completed_date) {
+        const diffDays = (todayTime - new Date(j.completed_date).getTime()) / (1000 * 3600 * 24);
+        if (diffDays >= 0 && diffDays < 7) {
+          last7DaysTotal += j.price_quote;
+        } else if (diffDays >= 7 && diffDays < 14) {
+          prev7DaysTotal += j.price_quote;
+        }
+      }
+    }
 
     if (prev7DaysTotal === 0) return last7DaysTotal > 0 ? 100 : 0;
     return ((last7DaysTotal - prev7DaysTotal) / prev7DaysTotal) * 100;
@@ -93,22 +91,27 @@ const Dashboard: React.FC = () => {
 
   // Calculate weekly profit (last 7 days)
   const weeklyMetrics = useMemo(() => {
-    const today = new Date();
-    const last7DaysJobs = jobs.filter(j => {
-      if (j.status !== JobStatus.COMPLETED || j.payment_status !== PaymentStatus.PAID || !j.completed_date) return false;
-      const jobDate = new Date(j.completed_date);
-      const diffDays = (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24);
-      return diffDays >= 0 && diffDays < 7;
-    });
+    // Optimization: Consolidated multiple O(N) array passes (.filter() and .reduce() for both jobs and expenses)
+    // into single-pass for...of loops. This avoids allocating 4 intermediate arrays during render.
+    const todayTime = new Date().getTime();
+    let weeklyRevenue = 0;
+    let weeklyExpenses = 0;
 
-    const last7DaysExpenses = expenses.filter(e => {
-      const expDate = new Date(e.date);
-      const diffDays = (today.getTime() - expDate.getTime()) / (1000 * 3600 * 24);
-      return diffDays >= 0 && diffDays < 7;
-    });
+    for (const j of jobs) {
+      if (j.status === JobStatus.COMPLETED && j.payment_status === PaymentStatus.PAID && j.completed_date) {
+        const diffDays = (todayTime - new Date(j.completed_date).getTime()) / (1000 * 3600 * 24);
+        if (diffDays >= 0 && diffDays < 7) {
+          weeklyRevenue += j.price_quote;
+        }
+      }
+    }
 
-    const weeklyRevenue = last7DaysJobs.reduce((sum, j) => sum + j.price_quote, 0);
-    const weeklyExpenses = last7DaysExpenses.reduce((sum, e) => sum + e.amount, 0);
+    for (const e of expenses) {
+      const diffDays = (todayTime - new Date(e.date).getTime()) / (1000 * 3600 * 24);
+      if (diffDays >= 0 && diffDays < 7) {
+        weeklyExpenses += e.amount;
+      }
+    }
 
     return {
       revenue: weeklyRevenue,
