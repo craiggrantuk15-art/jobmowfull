@@ -1,0 +1,4 @@
+## 2024-06-11 - Overly Permissive CORS Headers in Edge Functions
+**Vulnerability:** Supabase Edge Functions (`create-checkout-session` and `create-portal-session`) used a hardcoded wildcard (`Access-Control-Allow-Origin: *`), exposing the API endpoints to cross-origin requests from any domain.
+**Learning:** Hardcoded wildcards in CORS configuration are a security risk as they bypass the browser's same-origin policy, potentially allowing malicious sites to interact with the API endpoints.
+**Prevention:** Implement dynamic CORS validation that checks the incoming `Origin` header against a whitelist defined in an environment variable (e.g., `ALLOWED_ORIGINS`). Include a fallback for missing environment variables during deployment transitions to prevent breaking production applications. Omit the `Access-Control-Allow-Origin` header for unapproved origins instead of returning `'null'`.
