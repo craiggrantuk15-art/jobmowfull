@@ -1,0 +1,3 @@
+## 2025-01-20 - Context Provider Array Optimization
+**Learning:** Multiple O(N) array passes (e.g., `.filter()`, `.reduce()`) within `useMemo` hooks inside React Context providers severely delay global state propagation and block the critical render path across the entire app tree.
+**Action:** Always consolidate array aggregations in Context providers into single-pass `for...of` loops to eliminate intermediate allocations and protect main thread execution speed.
