@@ -787,38 +787,66 @@ export const JobProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const jobStats = useMemo(() => {
     const today = new Date().toISOString().split('T')[0];
-    const scheduledToday = jobs.filter(j =>
-      j.status === JobStatus.SCHEDULED &&
-      j.scheduled_date?.startsWith(today)
-    ).length;
 
-    const revenue = jobs.reduce(
-      (acc, j) => acc + (j.status === JobStatus.COMPLETED && j.payment_status === PaymentStatus.PAID ? j.price_quote : 0),
-      0
-    );
+    let pendingCount = 0;
+    let scheduledCount = 0;
+    let scheduledTodayCount = 0;
+    let completedCount = 0;
+    let revenueSum = 0;
+    let unpaidSum = 0;
+    let totalQuotes = 0;
+    let jobsWithQuotesCount = 0;
 
-    const totalExpenses = expenses.reduce((acc, e) => acc + e.amount, 0) + jobCosts.reduce((acc, jc) => acc + jc.amount, 0);
-    const unpaid = jobs.reduce(
-      (acc, j) => acc + (j.status === JobStatus.COMPLETED && j.payment_status === PaymentStatus.UNPAID ? j.price_quote : 0),
-      0
-    );
+    for (const j of jobs) {
+      if (j.status === JobStatus.PENDING) {
+        pendingCount++;
+      } else if (j.status === JobStatus.SCHEDULED) {
+        scheduledCount++;
+        if (j.scheduled_date?.startsWith(today)) {
+          scheduledTodayCount++;
+        }
+      } else if (j.status === JobStatus.COMPLETED) {
+        completedCount++;
+        if (j.payment_status === PaymentStatus.PAID) {
+          revenueSum += j.price_quote || 0;
+        } else if (j.payment_status === PaymentStatus.UNPAID) {
+          unpaidSum += j.price_quote || 0;
+        }
+      }
 
-    const jobsWithQuotes = jobs.filter(j => j.price_quote > 0);
-    const avgJobValue = jobsWithQuotes.length > 0
-      ? jobsWithQuotes.reduce((acc, j) => acc + j.price_quote, 0) / jobsWithQuotes.length
+      if (j.price_quote && j.price_quote > 0) {
+        totalQuotes += j.price_quote;
+        jobsWithQuotesCount++;
+      }
+    }
+
+    let expensesSum = 0;
+    for (const e of expenses) {
+      expensesSum += e.amount || 0;
+    }
+
+    let jobCostsSum = 0;
+    for (const jc of jobCosts) {
+      jobCostsSum += jc.amount || 0;
+    }
+
+    const totalExpensesSum = expensesSum + jobCostsSum;
+
+    const avgJobValueCalc = jobsWithQuotesCount > 0
+      ? totalQuotes / jobsWithQuotesCount
       : 35; // Default fallback
 
     return {
-      pending: jobs.filter((j) => j.status === JobStatus.PENDING).length,
-      scheduled: jobs.filter((j) => j.status === JobStatus.SCHEDULED).length,
-      scheduledToday,
-      completed: jobs.filter((j) => j.status === JobStatus.COMPLETED).length,
-      revenue,
-      outstanding: unpaid,
-      unpaid,
-      avgJobValue,
-      totalExpenses,
-      netProfit: revenue - totalExpenses
+      pending: pendingCount,
+      scheduled: scheduledCount,
+      scheduledToday: scheduledTodayCount,
+      completed: completedCount,
+      revenue: revenueSum,
+      outstanding: unpaidSum,
+      unpaid: unpaidSum,
+      avgJobValue: avgJobValueCalc,
+      totalExpenses: totalExpensesSum,
+      netProfit: revenueSum - totalExpensesSum
     };
   }, [jobs, expenses, jobCosts]);
 
