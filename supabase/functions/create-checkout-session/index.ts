@@ -7,14 +7,32 @@ const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') as string, {
     httpClient: Stripe.createFetchHttpClient(),
 })
 
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+// Security: Dynamic CORS validation based on ALLOWED_ORIGINS env var
+const getCorsHeaders = (req: Request) => {
+    const headers: Record<string, string> = {
+        'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    };
+    const allowedOriginsEnv = Deno.env.get('ALLOWED_ORIGINS');
+    const origin = req.headers.get('Origin');
+
+    if (!allowedOriginsEnv) {
+        // Fallback for safe deployment
+        headers['Access-Control-Allow-Origin'] = '*';
+        return headers;
+    }
+
+    const allowedOrigins = allowedOriginsEnv.split(',').map(s => s.trim());
+
+    if (origin && allowedOrigins.includes(origin)) {
+        headers['Access-Control-Allow-Origin'] = origin;
+    } // Important: If not approved, we omit the Access-Control-Allow-Origin header rather than setting it to 'null'
+
+    return headers;
+};
 
 serve(async (req) => {
     if (req.method === 'OPTIONS') {
-        return new Response('ok', { headers: corsHeaders })
+        return new Response('ok', { headers: getCorsHeaders(req) })
     }
 
     try {
@@ -109,7 +127,7 @@ serve(async (req) => {
         return new Response(
             JSON.stringify({ url: session.url }),
             {
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+                headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
                 status: 200,
             }
         )
@@ -117,7 +135,7 @@ serve(async (req) => {
         return new Response(
             JSON.stringify({ error: error.message }),
             {
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+                headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
                 status: 400,
             }
         )
