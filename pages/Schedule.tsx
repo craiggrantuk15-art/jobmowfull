@@ -297,8 +297,16 @@ const Schedule: React.FC = () => {
                             {pendingJobs.map(job => (
                                 <div
                                     key={job.id}
+                                    role="button"
+                                    tabIndex={0}
                                     onClick={() => setViewJob(job)}
-                                    className="bg-white p-3 rounded-lg border border-slate-200 shadow-sm opacity-90 hover:opacity-100 group cursor-pointer hover:border-blue-300 transition-all"
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            setViewJob(job);
+                                        }
+                                    }}
+                                    className="bg-white p-3 rounded-lg border border-slate-200 shadow-sm opacity-90 hover:opacity-100 group cursor-pointer hover:border-blue-300 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1"
                                 >
                                     <div className="flex justify-between items-start">
                                         <span className="font-medium text-slate-800 text-sm">{job.customer_name}</span>
@@ -365,8 +373,16 @@ const Schedule: React.FC = () => {
                                                 </div>
 
                                                 <div
+                                                    role="button"
+                                                    tabIndex={0}
                                                     onClick={() => setViewJob(job)}
-                                                    className={`relative border rounded-lg p-4 transition-all cursor-pointer ${job.is_rain_delayed
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter' || e.key === ' ') {
+                                                            e.preventDefault();
+                                                            setViewJob(job);
+                                                        }
+                                                    }}
+                                                    className={`relative border rounded-lg p-4 transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 ${job.is_rain_delayed
                                                         ? 'bg-blue-50 border-blue-200 hover:bg-blue-100 hover:border-blue-300'
                                                         : 'bg-emerald-50 border-emerald-100 hover:bg-emerald-100 hover:border-emerald-200'
                                                         }`}
@@ -460,8 +476,16 @@ const Schedule: React.FC = () => {
                                                         {dayJobs.slice(0, 3).map(job => (
                                                             <div
                                                                 key={job.id}
+                                                                role="button"
+                                                                tabIndex={0}
                                                                 onClick={() => setViewJob(job)}
-                                                                className="text-[10px] p-1.5 rounded bg-emerald-100 border border-emerald-200 text-emerald-800 truncate cursor-pointer hover:bg-emerald-200 transition-all font-medium"
+                                                                onKeyDown={(e) => {
+                                                                    if (e.key === 'Enter' || e.key === ' ') {
+                                                                        e.preventDefault();
+                                                                        setViewJob(job);
+                                                                    }
+                                                                }}
+                                                                className="text-[10px] p-1.5 rounded bg-emerald-100 border border-emerald-200 text-emerald-800 truncate cursor-pointer hover:bg-emerald-200 transition-all font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1"
                                                             >
                                                                 {job.customer_name}
                                                             </div>
@@ -509,8 +533,16 @@ const Schedule: React.FC = () => {
                                                         {dayJobs.slice(0, 2).map(job => (
                                                             <div
                                                                 key={job.id}
+                                                                role="button"
+                                                                tabIndex={0}
                                                                 onClick={() => setViewJob(job)}
-                                                                className="text-[9px] px-1 py-0.5 rounded bg-emerald-100/70 border border-emerald-200/50 text-emerald-800 truncate cursor-pointer hover:bg-emerald-200 transition-all font-medium"
+                                                                onKeyDown={(e) => {
+                                                                    if (e.key === 'Enter' || e.key === ' ') {
+                                                                        e.preventDefault();
+                                                                        setViewJob(job);
+                                                                    }
+                                                                }}
+                                                                className="text-[9px] px-1 py-0.5 rounded bg-emerald-100/70 border border-emerald-200/50 text-emerald-800 truncate cursor-pointer hover:bg-emerald-200 transition-all font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1"
                                                             >
                                                                 {job.customer_name}
                                                             </div>

@@ -322,8 +322,16 @@ const Customers: React.FC = () => {
                         {filteredCustomers.map((customer) => (
                             <div
                                 key={customer.id}
+                                role="button"
+                                tabIndex={0}
                                 onClick={() => setSelectedCustomerId(customer.id)}
-                                className="p-5 hover:bg-slate-50 transition-colors group cursor-pointer"
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        setSelectedCustomerId(customer.id);
+                                    }
+                                }}
+                                className="p-5 hover:bg-slate-50 transition-colors group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-inset"
                             >
                                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                                     <div className="flex-1">
