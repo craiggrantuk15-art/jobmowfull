@@ -1,0 +1,4 @@
+## 2025-02-28 - Dynamic CORS Validation Pattern
+**Vulnerability:** Deno Edge Functions `create-portal-session` and `create-checkout-session` used a static, overly permissive `'Access-Control-Allow-Origin': '*'` which exposes endpoints to potential Cross-Origin attacks, especially if these functions handle authenticated requests via browser.
+**Learning:** Hardcoding wildcard CORS headers is a common convenience pattern when setting up serverless functions, but it lacks security for browser-based callers.
+**Prevention:** Always implement a dynamic CORS header generation function (`getCorsHeaders(req: Request)`) that checks the request's `origin` against a configured `ALLOWED_ORIGINS` environment variable before reflecting it in the `Access-Control-Allow-Origin` response header. Provide a safe fallback to prevent completely breaking production if the variable is omitted.
