@@ -323,7 +323,10 @@ const Customers: React.FC = () => {
                             <div
                                 key={customer.id}
                                 onClick={() => setSelectedCustomerId(customer.id)}
-                                className="p-5 hover:bg-slate-50 transition-colors group cursor-pointer"
+                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedCustomerId(customer.id); } }}
+                                role="button"
+                                tabIndex={0}
+                                className="p-5 hover:bg-slate-50 transition-colors group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lawn-500 focus-visible:z-10 relative"
                             >
                                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                                     <div className="flex-1">
