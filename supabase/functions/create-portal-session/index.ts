@@ -7,14 +7,31 @@ const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') as string, {
     httpClient: Stripe.createFetchHttpClient(),
 })
 
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+
+
+export const getCorsHeaders = (req: Request): Record<string, string> => {
+    const origin = req.headers.get('Origin');
+    const allowedOriginsStr = Deno.env.get('ALLOWED_ORIGINS');
+    const headers: Record<string, string> = {
+        'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    };
+
+    if (allowedOriginsStr && origin) {
+        const allowedOrigins = allowedOriginsStr.split(',').map(s => s.trim());
+        if (allowedOrigins.includes(origin)) {
+            headers['Access-Control-Allow-Origin'] = origin;
+        }
+    } else if (!allowedOriginsStr) {
+        // Fallback to wildcard if ALLOWED_ORIGINS is not set to prevent breaking existing setups
+        headers['Access-Control-Allow-Origin'] = '*';
+    }
+
+    return headers;
+};
 
 serve(async (req) => {
     if (req.method === 'OPTIONS') {
-        return new Response('ok', { headers: corsHeaders })
+        return new Response('ok', { headers: getCorsHeaders(req) })
     }
 
     try {
@@ -55,12 +72,12 @@ serve(async (req) => {
         })
 
         return new Response(JSON.stringify({ url: session.url }), {
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
             status: 200,
         })
     } catch (error: any) {
         return new Response(JSON.stringify({ error: error.message }), {
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
             status: 400,
         })
     }
