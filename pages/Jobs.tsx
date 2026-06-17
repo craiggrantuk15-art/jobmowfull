@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useJobs } from '../context/JobContext';
 import { generateUUID } from '../utils';
 import { JobStatus, Job, LawnSize, Frequency } from '../types';
@@ -44,18 +44,54 @@ const Jobs: React.FC = () => {
         scheduledDate: new Date().toISOString().split('T')[0]
     });
 
-    const filteredJobs = jobs
-        .filter(j => statusFilter === 'ALL' ? true : j.status === statusFilter)
-        .filter(j =>
-            (j.customer_name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
-            (j.address?.toLowerCase() || '').includes(searchTerm.toLowerCase())
-        );
+    const filteredJobs = useMemo(() => {
+        const lowerSearchTerm = searchTerm.toLowerCase();
+        const result = [];
+        for (const j of jobs) {
+            if (statusFilter !== 'ALL' && j.status !== statusFilter) continue;
+
+            const matchesSearch = !searchTerm ||
+                (j.customer_name?.toLowerCase() || '').includes(lowerSearchTerm) ||
+                (j.address?.toLowerCase() || '').includes(lowerSearchTerm);
+
+            if (matchesSearch) {
+                result.push(j);
+            }
+        }
+        return result;
+    }, [jobs, statusFilter, searchTerm]);
 
     const getDaysInMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
     const getFirstDayOfMonth = (date: Date) => {
         const day = new Date(date.getFullYear(), date.getMonth(), 1).getDay();
         return day === 0 ? 6 : day - 1;
     };
+
+    const calendarJobsByDate = useMemo(() => {
+        const map = new Map<string, { jobs: Job[], revenue: number }>();
+
+        for (const job of jobs) {
+            if (job.status === JobStatus.PENDING) continue;
+
+            const scheduledDateStr = job.scheduled_date?.split('T')[0];
+            const completedDateStr = job.completed_date?.split('T')[0];
+
+            // Collect unique dates for this job to avoid double counting if scheduled and completed on same day
+            const dates = new Set<string>();
+            if (scheduledDateStr) dates.add(scheduledDateStr);
+            if (completedDateStr) dates.add(completedDateStr);
+
+            for (const dateStr of dates) {
+                if (!map.has(dateStr)) {
+                    map.set(dateStr, { jobs: [], revenue: 0 });
+                }
+                const entry = map.get(dateStr)!;
+                entry.jobs.push(job);
+                entry.revenue += job.price_quote;
+            }
+        }
+        return map;
+    }, [jobs]);
 
     const nextMonth = () => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1));
     const prevMonth = () => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1));
@@ -115,13 +151,9 @@ const Jobs: React.FC = () => {
         for (let day = 1; day <= daysInMonth; day++) {
             const dateStr = `${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
-            const dayJobs = jobs.filter(j =>
-                (j.scheduled_date?.split('T')[0] === dateStr ||
-                    j.completed_date?.split('T')[0] === dateStr) &&
-                j.status !== JobStatus.PENDING
-            );
-
-            const dayRevenue = dayJobs.reduce((acc, j) => acc + j.price_quote, 0);
+            const dayData = calendarJobsByDate.get(dateStr);
+            const dayJobs = dayData?.jobs || [];
+            const dayRevenue = dayData?.revenue || 0;
 
             days.push(
                 <div key={day} className={`h-32 border border-slate-100 p-2 overflow-y-auto group hover:border-blue-200 transition-colors ${isToday(day) ? 'bg-blue-50/30' : 'bg-white'}`}>

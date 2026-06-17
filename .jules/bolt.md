@@ -1,0 +1,3 @@
+## 2024-05-20 - O(N*D) Calendar Render Optimization
+**Learning:** In React components that render calendar views (like `pages/Jobs.tsx`), calculating daily totals by iterating over an entire dataset for every single day (e.g., `jobs.filter(...)` inside a 31-day loop) creates a severe O(N*D) performance bottleneck that blocks the main thread on large datasets.
+**Action:** Always pre-index the dataset into a `Map` keyed by date string using `useMemo` before entering the calendar render loop. This reduces the complexity to O(N + D) and provides O(1) lookups during the render cycle. When a single item can map to multiple dates (e.g., scheduled vs completed), use a `Set` during indexing to prevent double counting.
