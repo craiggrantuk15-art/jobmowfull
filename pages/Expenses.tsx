@@ -172,9 +172,14 @@ const Expenses: React.FC = () => {
                                             <Copy size={18} />
                                         </button>
                                         <button
-                                            onClick={() => deleteExpense(expense.id)}
+                                            onClick={() => {
+                                                if (window.confirm('Are you sure you want to delete this expense?')) {
+                                                    deleteExpense(expense.id);
+                                                }
+                                            }}
                                             className="text-slate-400 hover:text-red-600 p-2 hover:bg-red-50 rounded transition-colors"
                                             title="Delete Expense"
+                                            aria-label="Delete Expense"
                                         >
                                             <Trash size={18} />
                                         </button>
