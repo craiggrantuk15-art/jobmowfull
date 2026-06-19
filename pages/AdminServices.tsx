@@ -127,6 +127,8 @@ const AdminServices: React.FC = () => {
                                 <button
                                     onClick={() => handleDelete(service.id)}
                                     className="p-1.5 hover:bg-slate-100 rounded text-slate-500 hover:text-red-600"
+                                    aria-label="Delete Service"
+                                    title="Delete Service"
                                 >
                                     <Trash2 size={16} />
                                 </button>
