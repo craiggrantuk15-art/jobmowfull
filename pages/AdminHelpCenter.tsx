@@ -222,6 +222,8 @@ const AdminHelpCenter: React.FC = () => {
                                                 <button
                                                     onClick={() => handleDelete(article.id)}
                                                     className="p-2 text-slate-400 hover:text-red-600 bg-white border border-slate-100 rounded-lg shadow-sm"
+                                                    aria-label="Delete article"
+                                                    title="Delete article"
                                                 >
                                                     <Trash2 size={16} />
                                                 </button>
