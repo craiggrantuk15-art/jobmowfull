@@ -1,0 +1,4 @@
+## 2026-03-02 - Vite Define Block Exposing Secrets
+**Vulnerability:** The `vite.config.ts` was mapping `env.GEMINI_API_KEY` to `process.env.API_KEY` and `process.env.GEMINI_API_KEY` in the `define` block. This globally exposed the secret key directly into the client-side bundle and all dependencies.
+**Learning:** In Vite, any variable placed in the `define` block is statically replaced across the entire codebase during build time, acting essentially as a global variable. This creates a severe security risk if secrets are included, as they can be easily extracted from the compiled JavaScript by anyone accessing the application.
+**Prevention:** Never map sensitive environment variables in `vite.config.ts`'s `define` block. Rely exclusively on `import.meta.env.VITE_...` prefixes for client-safe variables, and keep true secrets completely out of frontend builds, preferring server-side proxy functions for secret-dependent logic.
