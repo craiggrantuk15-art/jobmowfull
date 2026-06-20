@@ -185,6 +185,7 @@ const LawnMeasurement: React.FC<LawnMeasurementProps> = ({ apiKey, center, onAre
                             onClick={clearDrawing}
                             className="p-4 bg-white text-rose-500 rounded-2xl border-2 border-slate-100 hover:border-rose-100 hover:bg-rose-50 transition-all shadow-sm active:scale-95 group"
                             title="Clear & Redraw"
+                            aria-label="Clear drawing and start over"
                         >
                             <Trash2 size={20} className="group-hover:scale-110 transition-transform" />
                         </button>
