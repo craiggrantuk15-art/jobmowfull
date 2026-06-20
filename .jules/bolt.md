@@ -1,0 +1,3 @@
+## 2024-06-20 - Memoization and Single-pass Loop for Invoices
+**Learning:** React components sometimes perform multiple `O(N)` array iterations directly in the component body during render. In `pages/Invoices.tsx`, multiple chained `.filter()`, `.reduce()`, and inline `.length` evaluations were happening unconditionally on every render.
+**Action:** Consolidate these operations into a single pass using a `for...of` loop within a `useMemo` block, updating multiple state-like variables at once and reducing time complexity to `O(N)` overall, while also preventing recalculations across renders unless dependencies change.
