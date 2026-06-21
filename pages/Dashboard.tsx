@@ -44,22 +44,26 @@ const Dashboard: React.FC = () => {
     const data = [];
     const today = new Date();
 
+    // Create a map to aggregate revenue by date
+    const revenueByDate = new Map<string, number>();
+
+    // O(N) single pass through jobs
+    for (const j of jobs) {
+      if (j.status === JobStatus.COMPLETED && j.payment_status === PaymentStatus.PAID && j.completed_date) {
+        const dateStr = j.completed_date.substring(0, 10);
+        revenueByDate.set(dateStr, (revenueByDate.get(dateStr) || 0) + j.price_quote);
+      }
+    }
+
+    // O(7) pass to build the chart data
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(d.getDate() - i);
       const dateStr = d.toISOString().split('T')[0];
 
-      const dailyRevenue = jobs
-        .filter(j =>
-          j.status === JobStatus.COMPLETED &&
-          j.payment_status === PaymentStatus.PAID &&
-          j.completed_date?.startsWith(dateStr)
-        )
-        .reduce((sum, j) => sum + j.price_quote, 0);
-
       data.push({
         name: d.toLocaleDateString('en-GB', { weekday: 'short' }),
-        revenue: dailyRevenue,
+        revenue: revenueByDate.get(dateStr) || 0,
         rawDate: dateStr
       });
     }
