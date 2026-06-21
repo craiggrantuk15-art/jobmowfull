@@ -1,0 +1,3 @@
+## 2024-06-21 - Optimize O(N*M) array filtering in loops
+**Learning:** Nested array `.filter()` calls inside `.map()` iterations (e.g. `allCustomers` calculation where jobs are filtered for each customer) cause massive main-thread delays, reducing time complexity to O(N*M).
+**Action:** When filtering a dataset (like `jobs`) for items matching each entry in a loop (like `customers`), always pre-index the dataset into `Map` structures keyed by the lookup property (e.g. `customer_id` or composite `name-address`) *before* the loop. This reduces complexity to O(N+M) and removes UI bottlenecks. Remember to explicitly deduplicate the matches using a `Set` if merging from multiple lookup Maps to handle OR conditions safely.
