@@ -1,0 +1,3 @@
+## 2024-12-04 - Accessible Interactive Cards
+**Learning:** Interactive card components in this application (`pages/Customers.tsx`, `pages/Jobs.tsx`, `pages/Schedule.tsx`) commonly use `onClick` handlers on `div` elements without proper semantic HTML, rendering them inaccessible to keyboard and screen reader users.
+**Action:** Always update interactive `div` elements to include `role="button"`, `tabIndex={0}`, an `onKeyDown` handler (supporting 'Enter' and 'Space' keys using `e.preventDefault()`), and `focus-visible` styling (e.g., `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lawn-500`) to ensure complete keyboard navigation and proper screen reader interactions.

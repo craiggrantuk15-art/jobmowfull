@@ -141,7 +141,15 @@ const Jobs: React.FC = () => {
                             <div
                                 key={job.id}
                                 onClick={() => setViewJob(job)}
-                                className={`px-2 py-1 rounded text-[10px] font-medium truncate cursor-pointer border transition-colors ${job.is_rain_delayed && job.status !== JobStatus.COMPLETED
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        setViewJob(job);
+                                    }
+                                }}
+                                role="button"
+                                tabIndex={0}
+                                className={`px-2 py-1 rounded text-[10px] font-medium truncate cursor-pointer border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lawn-500 ${job.is_rain_delayed && job.status !== JobStatus.COMPLETED
                                     ? 'bg-blue-100 text-blue-700 border-blue-200 hover:bg-blue-200'
                                     : job.status === JobStatus.COMPLETED
                                         ? 'bg-slate-100 text-slate-500 border-slate-200'
@@ -233,7 +241,19 @@ const Jobs: React.FC = () => {
                             </div>
                         ) : (
                             filteredJobs.map(job => (
-                                <div key={job.id} onClick={() => setViewJob(job)} className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:border-lawn-300 transition-all cursor-pointer group">
+                                <div
+                                    key={job.id}
+                                    onClick={() => setViewJob(job)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            setViewJob(job);
+                                        }
+                                    }}
+                                    role="button"
+                                    tabIndex={0}
+                                    className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:border-lawn-300 transition-all cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lawn-500"
+                                >
                                     <div className="flex flex-col md:flex-row justify-between gap-4">
                                         <div className="flex-1">
                                             <div className="flex items-center gap-3 mb-2">
