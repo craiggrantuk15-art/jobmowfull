@@ -1,0 +1,3 @@
+## 2024-05-24 - Sorting Arrays in Render Loop
+**Learning:** Sorting arrays inline within a React JSX return (e.g., `{array.sort(...).map(...)})` causes two distinct performance issues. 1) `Array.prototype.sort()` mutates the original array in place, and 2) the O(N log N) sorting operation is recalculated on *every single render* cycle, regardless of whether the underlying data changed.
+**Action:** Always move array sorting logic out of the direct render path and encapsulate it within a `useMemo` block to ensure the sort only happens when dependencies update, preventing performance cliffs and unintended side effects.
