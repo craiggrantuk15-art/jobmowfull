@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useJobs } from '../context/JobContext';
 import { JobStatus, PaymentStatus, Job } from '../types';
 import InvoiceModal from '../components/InvoiceModal';
@@ -10,27 +10,41 @@ const Invoices: React.FC = () => {
     const [selectedJob, setSelectedJob] = useState<Job | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
 
-    // Filter jobs: Must be COMPLETED
-    const completedJobs = jobs.filter(j => j.status === JobStatus.COMPLETED);
+    const { filteredJobs, totalOutstanding, totalCollected, unpaidCount, paidCount } = useMemo(() => {
+        const result = {
+            filteredJobs: [] as Job[],
+            totalOutstanding: 0,
+            totalCollected: 0,
+            unpaidCount: 0,
+            paidCount: 0
+        };
 
-    const filteredJobs = completedJobs
-        .filter(j =>
-            activeTab === 'unpaid'
-                ? j.payment_status === PaymentStatus.UNPAID
-                : j.payment_status === PaymentStatus.PAID
-        )
-        .filter(j =>
-            j.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            j.address.toLowerCase().includes(searchTerm.toLowerCase())
-        );
+        const lowerSearchTerm = searchTerm.toLowerCase();
 
-    const totalOutstanding = completedJobs
-        .filter(j => j.payment_status === PaymentStatus.UNPAID)
-        .reduce((acc, j) => acc + j.price_quote, 0);
+        for (const job of jobs) {
+            if (job.status !== JobStatus.COMPLETED) continue;
 
-    const totalCollected = completedJobs
-        .filter(j => j.payment_status === PaymentStatus.PAID)
-        .reduce((acc, j) => acc + j.price_quote, 0);
+            // Totals and counts
+            if (job.payment_status === PaymentStatus.UNPAID) {
+                result.totalOutstanding += job.price_quote;
+                result.unpaidCount++;
+            } else if (job.payment_status === PaymentStatus.PAID) {
+                result.totalCollected += job.price_quote;
+                result.paidCount++;
+            }
+
+            // Filtering for the list
+            const matchesTab = activeTab === 'unpaid' ? job.payment_status === PaymentStatus.UNPAID : job.payment_status === PaymentStatus.PAID;
+            if (matchesTab) {
+                const matchesSearch = job.customer_name.toLowerCase().includes(lowerSearchTerm) || job.address.toLowerCase().includes(lowerSearchTerm);
+                if (matchesSearch) {
+                    result.filteredJobs.push(job);
+                }
+            }
+        }
+
+        return result;
+    }, [jobs, activeTab, searchTerm]);
 
     return (
         <div className="space-y-8">
@@ -54,7 +68,7 @@ const Invoices: React.FC = () => {
                         </p>
                         <h3 className="text-4xl font-bold text-slate-900 mb-1">£{totalOutstanding.toFixed(2)}</h3>
                         <p className="text-sm text-slate-500">
-                            Across <span className="font-semibold text-slate-700">{completedJobs.filter(j => j.payment_status === PaymentStatus.UNPAID).length}</span> unpaid invoices
+                            Across <span className="font-semibold text-slate-700">{unpaidCount}</span> unpaid invoices
                         </p>
                     </div>
                     <div className="p-4 bg-red-50 text-red-600 rounded-full z-10 shadow-sm border border-red-100">
@@ -73,7 +87,7 @@ const Invoices: React.FC = () => {
                         </p>
                         <h3 className="text-4xl font-bold text-slate-900 mb-1">£{totalCollected.toFixed(2)}</h3>
                         <p className="text-sm text-slate-500">
-                            From <span className="font-semibold text-slate-700">{completedJobs.filter(j => j.payment_status === PaymentStatus.PAID).length}</span> paid jobs
+                            From <span className="font-semibold text-slate-700">{paidCount}</span> paid jobs
                         </p>
                     </div>
                     <div className="p-4 bg-emerald-50 text-emerald-600 rounded-full z-10 shadow-sm border border-emerald-100">
