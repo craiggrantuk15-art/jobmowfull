@@ -1,0 +1,3 @@
+## 2024-06-23 - Avoid Timezone Boundary Bugs in Date Refactoring
+**Learning:** When refactoring date-based `useMemo` hooks (like aggregating revenue by day), replacing string prefix checks (e.g., `completed_date.startsWith(dateStr)`) with local `Date` object range checks (`jobDate >= startDate`) introduces timezone drift. A job recorded in UTC might fall onto the wrong local day or get excluded entirely.
+**Action:** When pre-populating hash maps from UTC date strings, strictly use the original string parsing logic (e.g., `completed_date.split("T")[0]`) rather than introducing local-time `Date` comparisons.
