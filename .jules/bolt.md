@@ -1,0 +1,3 @@
+## 2025-03-09 - Dashboard RevenueChartData Optimization
+**Learning:** Nested `.filter().reduce()` operations inside rendering loops or fixed-iteration loops (like a 7-day lookback) easily result in O(k * N) complexity. When working with arrays of data (like `jobs`), pre-computing aggregates using Maps inside a `useMemo` block dramatically cuts down redundant array traversals.
+**Action:** When calculating daily metrics over a time window, iterate over the dataset once to build a Map keyed by date, then query the Map during the time window loop to ensure O(N + k) performance rather than O(k * N).
