@@ -44,18 +44,24 @@ const Dashboard: React.FC = () => {
     const data = [];
     const today = new Date();
 
+    // Performance Optimization: O(N) pre-pass to aggregate daily revenue
+    // avoiding O(7*N) nested iterations via .filter().reduce() inside the loop.
+    const revenueByDate = new Map<string, number>();
+    for (const j of jobs) {
+      if (j.status === JobStatus.COMPLETED && j.payment_status === PaymentStatus.PAID && j.completed_date) {
+        // Safe split logic to handle UTC timezone boundaries accurately
+        const jobDateStr = j.completed_date.split('T')[0];
+        const currentTotal = revenueByDate.get(jobDateStr) || 0;
+        revenueByDate.set(jobDateStr, currentTotal + (j.price_quote || 0));
+      }
+    }
+
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(d.getDate() - i);
       const dateStr = d.toISOString().split('T')[0];
 
-      const dailyRevenue = jobs
-        .filter(j =>
-          j.status === JobStatus.COMPLETED &&
-          j.payment_status === PaymentStatus.PAID &&
-          j.completed_date?.startsWith(dateStr)
-        )
-        .reduce((sum, j) => sum + j.price_quote, 0);
+      const dailyRevenue = revenueByDate.get(dateStr) || 0;
 
       data.push({
         name: d.toLocaleDateString('en-GB', { weekday: 'short' }),
