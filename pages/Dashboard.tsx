@@ -41,29 +41,38 @@ const Dashboard: React.FC = () => {
   // Calculate 7-day revenue data
   const revenueChartData = useMemo(() => {
     const days = 7;
-    const data = [];
     const today = new Date();
+
+    // Create a Map for daily revenue to avoid O(N*D) operations
+    const revenueMap = new Map<string, number>();
+    const dates = [];
 
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(d.getDate() - i);
       const dateStr = d.toISOString().split('T')[0];
-
-      const dailyRevenue = jobs
-        .filter(j =>
-          j.status === JobStatus.COMPLETED &&
-          j.payment_status === PaymentStatus.PAID &&
-          j.completed_date?.startsWith(dateStr)
-        )
-        .reduce((sum, j) => sum + j.price_quote, 0);
-
-      data.push({
+      revenueMap.set(dateStr, 0);
+      dates.push({
         name: d.toLocaleDateString('en-GB', { weekday: 'short' }),
-        revenue: dailyRevenue,
         rawDate: dateStr
       });
     }
-    return data;
+
+    // Single pass through jobs to aggregate daily revenue O(N)
+    for (const j of jobs) {
+      if (j.status === JobStatus.COMPLETED && j.payment_status === PaymentStatus.PAID && j.completed_date) {
+        const dateStr = j.completed_date.split('T')[0];
+        if (revenueMap.has(dateStr)) {
+          revenueMap.set(dateStr, revenueMap.get(dateStr)! + j.price_quote);
+        }
+      }
+    }
+
+    return dates.map(d => ({
+      name: d.name,
+      revenue: revenueMap.get(d.rawDate) || 0,
+      rawDate: d.rawDate
+    }));
   }, [jobs]);
 
   // Calculate revenue trend (last 7 days vs previous 7 days)
