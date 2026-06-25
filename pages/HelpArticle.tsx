@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import {
@@ -98,7 +98,15 @@ const HelpArticle: React.FC = () => {
         });
     };
 
-    const relatedArticles = allArticles.filter(a => article && a.category === article.category && a.id !== article.id);
+    // ⚡ Bolt: Cache filtered arrays using useMemo to prevent unnecessary O(N) array filtering
+    // during component re-renders (e.g. when state changes via the helpful/unhelpful buttons).
+    const categoryArticles = useMemo(() =>
+        allArticles.filter(a => article && a.category === article.category),
+    [allArticles, article]);
+
+    const relatedArticles = useMemo(() =>
+        categoryArticles.filter(a => a.id !== article?.id),
+    [categoryArticles, article]);
 
     return (
         <div className="max-w-7xl mx-auto px-4 py-12">
@@ -117,7 +125,7 @@ const HelpArticle: React.FC = () => {
                     <div className="space-y-6">
                         <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest">In this category</h4>
                         <div className="space-y-3">
-                            {allArticles.filter(a => a.category === article.category).map(a => (
+                            {categoryArticles.map(a => (
                                 <Link
                                     key={a.id}
                                     to={`/help/article/${a.id}`}
@@ -212,11 +220,11 @@ const HelpArticle: React.FC = () => {
                     </article>
 
                     {/* Related Articles */}
-                    {allArticles.filter(a => a.category === article.category && a.id !== article.id).length > 0 && (
+                    {relatedArticles.length > 0 && (
                         <div className="mt-20">
                             <h3 className="text-2xl font-black text-slate-900 mb-8">Related Articles</h3>
                             <div className="grid md:grid-cols-2 gap-8">
-                                {allArticles.filter(a => a.category === article.category && a.id !== article.id).map(a => (
+                                {relatedArticles.map(a => (
                                     <Link
                                         key={a.id}
                                         to={`/help/article/${a.id}`}
