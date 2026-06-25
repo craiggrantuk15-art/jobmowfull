@@ -1,0 +1,3 @@
+## 2024-05-30 - Map-based Aggregation for Time Series Chart Data
+**Learning:** Nested loops within `useMemo` hooks that calculate time series data by filtering the entire dataset per day (e.g., `revenueChartData` filtering `jobs` 7 times) lead to O(N*D) complexity. This is an unnecessary bottleneck when preparing charting data.
+**Action:** When calculating time series chart data over a date range, avoid filtering the entire dataset inside the loop for each day. Instead, pre-populate a `Map` keyed by date, then perform a single O(N) pass over the dataset to aggregate the values into the `Map`, and finally map the date range to the aggregated values.
