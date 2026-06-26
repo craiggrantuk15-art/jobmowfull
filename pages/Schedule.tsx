@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { JobStatus, Job } from '../types';
 import { optimizeRoute, generateETAMessage, generateRainDelayMessage } from '../services/geminiService';
 import { useJobs } from '../context/JobContext';
@@ -161,9 +161,30 @@ const Schedule: React.FC = () => {
 
     const handleToday = () => setCurrentDate(new Date());
 
+    // ⚡ Bolt Performance Optimization:
+    // What: Pre-indexes scheduled jobs into a Map keyed by local date strings.
+    // Why: Replaces O(N) array filtering on every day rendered in the calendar.
+    // Impact: Reduces complexity from O(N * Days) to O(N + Days).
+    const jobsByDate = useMemo(() => {
+        const map = new Map<string, Job[]>();
+        for (const job of scheduledJobs) {
+            if (job.scheduled_date) {
+                // Parse date using new Date() to respect the local timezone correctly
+                const jobDate = new Date(job.scheduled_date);
+                const key = `${jobDate.getFullYear()}-${jobDate.getMonth() + 1}-${jobDate.getDate()}`;
+
+                const existing = map.get(key) || [];
+                existing.push(job);
+                map.set(key, existing);
+            }
+        }
+        return map;
+    }, [scheduledJobs]);
+
     // Filtered Jobs for the current view
     const getJobsForDate = (date: Date) => {
-        return scheduledJobs.filter(job => job.scheduled_date && isSameDay(new Date(job.scheduled_date), date));
+        const key = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+        return jobsByDate.get(key) || [];
     };
 
     // Helper to calculate time slots
