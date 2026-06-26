@@ -1,0 +1,3 @@
+## 2024-06-26 - O(N*D) Array Filtering inside Daily Loops (Dashboard)
+**Learning:** We observed another instance of an O(N*D) performance anti-pattern in `pages/Dashboard.tsx` where an entire dataset (`jobs`) is filtered inside a `for` loop that iterates over a date range (`revenueChartData`). This is similar to a previous observation, but here it applies to generating chart data instead of rendering calendar views. The loop executes 7 times (for 7 days), scanning the entire jobs array each time.
+**Action:** When aggregating data by date (or similar intervals), always perform a single O(N) pre-index pass over the dataset to group/sum data into a `Map` keyed by date strings *before* iterating over the dates.

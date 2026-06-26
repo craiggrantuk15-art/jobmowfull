@@ -41,25 +41,30 @@ const Dashboard: React.FC = () => {
   // Calculate 7-day revenue data
   const revenueChartData = useMemo(() => {
     const days = 7;
-    const data = [];
     const today = new Date();
 
+    // O(N) pre-index pass to avoid filtering jobs array in each day's loop iteration
+    const revenueByDate = new Map<string, number>();
+    for (const j of jobs) {
+      if (
+        j.status === JobStatus.COMPLETED &&
+        j.payment_status === PaymentStatus.PAID &&
+        j.completed_date
+      ) {
+        const dateStr = j.completed_date.split('T')[0];
+        revenueByDate.set(dateStr, (revenueByDate.get(dateStr) || 0) + j.price_quote);
+      }
+    }
+
+    const data = [];
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(d.getDate() - i);
       const dateStr = d.toISOString().split('T')[0];
 
-      const dailyRevenue = jobs
-        .filter(j =>
-          j.status === JobStatus.COMPLETED &&
-          j.payment_status === PaymentStatus.PAID &&
-          j.completed_date?.startsWith(dateStr)
-        )
-        .reduce((sum, j) => sum + j.price_quote, 0);
-
       data.push({
         name: d.toLocaleDateString('en-GB', { weekday: 'short' }),
-        revenue: dailyRevenue,
+        revenue: revenueByDate.get(dateStr) || 0,
         rawDate: dateStr
       });
     }
