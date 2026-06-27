@@ -125,6 +125,7 @@ const AdminServices: React.FC = () => {
                                     <Edit2 size={16} />
                                 </button>
                                 <button
+                                    aria-label="Delete service" title="Delete service"
                                     onClick={() => handleDelete(service.id)}
                                     className="p-1.5 hover:bg-slate-100 rounded text-slate-500 hover:text-red-600"
                                 >
@@ -156,6 +157,7 @@ const AdminServices: React.FC = () => {
                                 {editingService ? 'Edit Service' : 'Add New Service'}
                             </h3>
                             <button
+                                aria-label="Close modal" title="Close modal"
                                 onClick={() => setIsModalOpen(false)}
                                 className="text-slate-400 hover:text-slate-600"
                             >

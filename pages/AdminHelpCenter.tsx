@@ -219,7 +219,7 @@ const AdminHelpCenter: React.FC = () => {
                                                 >
                                                     <Edit size={16} />
                                                 </button>
-                                                <button
+                                                <button aria-label="Delete article" title="Delete article"
                                                     onClick={() => handleDelete(article.id)}
                                                     className="p-2 text-slate-400 hover:text-red-600 bg-white border border-slate-100 rounded-lg shadow-sm"
                                                 >
@@ -250,7 +250,7 @@ const AdminHelpCenter: React.FC = () => {
                             <h2 className="text-2xl font-black text-slate-900">
                                 {editingArticle ? 'Edit Article' : 'Create New Article'}
                             </h2>
-                            <button onClick={() => setIsModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600">
+                            <button aria-label="Close modal" title="Close modal" onClick={() => setIsModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600">
                                 <X size={24} />
                             </button>
                         </div>
