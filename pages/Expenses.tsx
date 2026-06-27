@@ -165,6 +165,7 @@ const Expenses: React.FC = () => {
                                     <span className="font-bold text-slate-900 text-lg">-£{expense.amount.toFixed(2)}</span>
                                     <div className="flex items-center gap-2">
                                         <button
+                                            aria-label="Duplicate expense"
                                             onClick={() => handleDuplicate(expense)}
                                             className="text-slate-400 hover:text-blue-600 p-2 hover:bg-blue-50 rounded transition-colors"
                                             title="Repeat/Duplicate Expense"
@@ -172,6 +173,7 @@ const Expenses: React.FC = () => {
                                             <Copy size={18} />
                                         </button>
                                         <button
+                                            aria-label="Delete expense"
                                             onClick={() => deleteExpense(expense.id)}
                                             className="text-slate-400 hover:text-red-600 p-2 hover:bg-red-50 rounded transition-colors"
                                             title="Delete Expense"
@@ -194,7 +196,7 @@ const Expenses: React.FC = () => {
                             <h3 className="text-lg font-bold text-slate-800">
                                 {newExpense.title ? 'Add Expense (Copy)' : 'Add New Expense'}
                             </h3>
-                            <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+                            <button aria-label="Close modal" title="Close modal" onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600">
                                 <X size={20} />
                             </button>
                         </div>
