@@ -1,0 +1,3 @@
+## 2024-05-18 - Consolidate O(3N) filtering and remove inline array sorts
+**Learning:** Performance Anti-pattern: Filtering the same array multiple times (O(3N)) and sorting arrays directly within a component's render loop (e.g., `{array.sort(...).map(...)}`) mutates data in place and triggers expensive O(N log N) recalculations on every render.
+**Action:** Consolidate multiple chained or separate filters into a single `for...of` loop within a single `useMemo` block to reduce iteration from O(MN) to O(N). Isolate and cache sort operations within `useMemo` hooks rather than inline in the render loop.
