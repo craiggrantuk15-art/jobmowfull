@@ -62,17 +62,51 @@ const Customers: React.FC = () => {
         longitude: 0
     });
 
-    const allCustomers: AggregatedCustomer[] = useMemo(() => customers.map(customer => {
-        // Find jobs for this customer
-        const customerJobs = jobs.filter(j =>
-            j.customer_id === customer.id ||
-            (j.customer_name === customer.name && j.address === customer.address)
-        );
+    const allCustomers: AggregatedCustomer[] = useMemo(() => {
+        // Pre-index jobs for O(1) lookup to eliminate O(N*M) bottleneck in customer rendering loop
+        const jobsByCustomerId = new Map<string, Job[]>();
+        const jobsByCustomerNameAndAddress = new Map<string, Job[]>();
 
-        const totalJobs = customerJobs.length;
-        let totalSpent = 0;
-        let lastVisit: string | undefined = undefined;
-        let status: 'Active' | 'Lead' | 'Churned' = 'Lead';
+        for (const job of jobs) {
+            if (job.customer_id) {
+                if (!jobsByCustomerId.has(job.customer_id)) {
+                    jobsByCustomerId.set(job.customer_id, []);
+                }
+                jobsByCustomerId.get(job.customer_id)!.push(job);
+            }
+
+            if (job.customer_name != null && job.address != null) {
+                const compositeKey = `${job.customer_name}::|::${job.address}`;
+                if (!jobsByCustomerNameAndAddress.has(compositeKey)) {
+                    jobsByCustomerNameAndAddress.set(compositeKey, []);
+                }
+                jobsByCustomerNameAndAddress.get(compositeKey)!.push(job);
+            }
+        }
+
+        return customers.map(customer => {
+            // Find jobs for this customer using Maps to avoid O(N) array filtering
+            const customerJobsMap = new Map<string, Job>();
+
+            const jobsById = jobsByCustomerId.get(customer.id) || [];
+            for (const job of jobsById) {
+                customerJobsMap.set(job.id, job);
+            }
+
+            if (customer.name != null && customer.address != null) {
+                const compositeKey = `${customer.name}::|::${customer.address}`;
+                const jobsByNameAndAddress = jobsByCustomerNameAndAddress.get(compositeKey) || [];
+                for (const job of jobsByNameAndAddress) {
+                    customerJobsMap.set(job.id, job);
+                }
+            }
+
+            const customerJobs = Array.from(customerJobsMap.values());
+
+            const totalJobs = customerJobs.length;
+            let totalSpent = 0;
+            let lastVisit: string | undefined = undefined;
+            let status: 'Active' | 'Lead' | 'Churned' = 'Lead';
 
         customerJobs.forEach(job => {
             if (job.status === JobStatus.COMPLETED && job.payment_status === PaymentStatus.PAID) {
@@ -103,7 +137,8 @@ const Customers: React.FC = () => {
             latitude: customer.latitude,
             longitude: customer.longitude
         };
-    }), [customers, jobs]);
+        });
+    }, [customers, jobs]);
 
     const filteredCustomers = useMemo(() => allCustomers.filter(c =>
         (c.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||

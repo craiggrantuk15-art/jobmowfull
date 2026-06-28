@@ -1,0 +1,3 @@
+## 2024-06-25 - Avoid O(N*M) lookups in render loop for derived state
+**Learning:** In `pages/Customers.tsx`, calculating aggregated customer data on every render involved scanning the entire `jobs` array (`jobs.filter(...)`) for every single customer inside the `useMemo` map function. This creates an O(N*M) bottleneck where N is customers and M is jobs, which can severely impact performance as both lists grow.
+**Action:** Always pre-index arrays into a `Map` before iterating when mapping relationships between two lists. Use composite keys (`${name}::|::${address}`) for complex match conditions, and use a `Map` of object IDs to correctly deduplicate items that may match multiple conditions.
