@@ -114,42 +114,76 @@ const Leads: React.FC = () => {
     fetchLeads();
   };
 
-  const combinedLeads = useMemo(() => [
-    ...leads.map(l => ({ ...l, isJob: false, isEmbed: false })),
-    ...embedSubmissions.map(s => ({
-      id: s.id,
-      type: 'website_quote' as const,
-      name: s.name,
-      email: s.email,
-      address: s.address,
-      postcode: s.postcode,
-      created_at: s.created_at,
-      isJob: false,
-      isEmbed: true,
-      submission: s
-    })),
-    ...pendingJobs.map(j => ({
-      id: j.id,
-      type: 'booking_request' as const,
-      name: j.customer_name,
-      email: j.email || '',
-      address: j.address,
-      postcode: j.postcode,
-      created_at: j.created_at || new Date().toISOString(),
-      isJob: true,
-      isEmbed: false,
-      job: j
-    }))
-  ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()), [leads, embedSubmissions, pendingJobs]);
+  const filteredLeads = useMemo(() => {
+    // Optimization: Instead of mapping all items and then filtering,
+    // we iterate, filter first, and only allocate objects for valid matches.
+    // This reduces O(N) memory allocations and improves sort time.
+    const searchLower = searchTerm.toLowerCase();
+    const results: any[] = [];
 
-  const filteredLeads = useMemo(() => combinedLeads.filter(lead => {
-    const matchesSearch = lead.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      lead.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (lead.isJob ? lead.address.toLowerCase().includes(searchTerm.toLowerCase()) : (lead as any).business_name?.toLowerCase().includes(searchTerm.toLowerCase()));
-    const matchesFilter = filter === 'all' || lead.type === filter;
+    // Process standard leads
+    for (const l of leads) {
+      if (filter !== 'all' && l.type !== filter) continue;
 
-    return matchesSearch && matchesFilter;
-  }), [combinedLeads, searchTerm, filter]);
+      const matchesSearch = l.name.toLowerCase().includes(searchLower) ||
+        l.email.toLowerCase().includes(searchLower) ||
+        ((l as any).business_name?.toLowerCase().includes(searchLower) ?? false);
+
+      if (!matchesSearch && searchLower !== '') continue;
+
+      results.push({ ...l, isJob: false, isEmbed: false });
+    }
+
+    // Process embed submissions
+    for (const s of embedSubmissions) {
+      if (filter !== 'all' && filter !== 'website_quote') continue;
+
+      const matchesSearch = s.name.toLowerCase().includes(searchLower) ||
+        s.email.toLowerCase().includes(searchLower) ||
+        ((s as any).business_name?.toLowerCase().includes(searchLower) ?? false);
+
+      if (!matchesSearch && searchLower !== '') continue;
+
+      results.push({
+        id: s.id,
+        type: 'website_quote' as const,
+        name: s.name,
+        email: s.email,
+        address: s.address,
+        postcode: s.postcode,
+        created_at: s.created_at,
+        isJob: false,
+        isEmbed: true,
+        submission: s
+      });
+    }
+
+    // Process pending jobs
+    for (const j of pendingJobs) {
+      if (filter !== 'all' && filter !== 'booking_request') continue;
+
+      const nameMatch = j.customer_name.toLowerCase().includes(searchLower);
+      const emailMatch = (j.email || '').toLowerCase().includes(searchLower);
+      const addressMatch = j.address.toLowerCase().includes(searchLower);
+
+      if (!nameMatch && !emailMatch && !addressMatch && searchLower !== '') continue;
+
+      results.push({
+        id: j.id,
+        type: 'booking_request' as const,
+        name: j.customer_name,
+        email: j.email || '',
+        address: j.address,
+        postcode: j.postcode,
+        created_at: j.created_at || new Date().toISOString(),
+        isJob: true,
+        isEmbed: false,
+        job: j
+      });
+    }
+
+    return results.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  }, [leads, embedSubmissions, pendingJobs, searchTerm, filter]);
 
   return (
     <div className="space-y-6">
