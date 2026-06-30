@@ -1,0 +1,4 @@
+
+## 2024-05-23 - Optimize multi-array merge and filter in React
+**Learning:** Consolidating multiple array spread operations, object mappings, sorting, and final filtering into separate sequential `.map()`, `.sort()`, and `.filter()` operations can be extremely costly. Creating large intermediate arrays with objects that will ultimately be discarded by the filter adds significant memory pressure and O(N) recalculation overhead.
+**Action:** When merging multiple arrays of different source types that need to be filtered, perform the filter check *before* object allocation and mapping. Iterate through each source independently using `for...of` loops, evaluate the condition (e.g. search string match), and only construct and push the final normalized object if it passes the criteria. Finally, apply a single sort. This keeps operations at O(N) and drastically reduces garbage collection.
