@@ -1,0 +1,3 @@
+## 2025-02-28 - Fast UTC String Parsing for Map Keys
+**Learning:** In `pages/Dashboard.tsx`, when replacing `.startsWith(dateStr)` string filtering inside an O(N*D) loop with an O(1) Map pre-index approach, using `completed_date.substring(0, 10)` securely maps the original string logic without triggering parsing overhead or timezone regression issues associated with full `new Date()` conversions.
+**Action:** When migrating `.startsWith(dateStr)` string checks to `Map` keys, directly use string slicing (like `.substring(0, 10)`) to build the O(1) key rather than parsing full dates, ensuring identical behavior at lower CPU cost.
