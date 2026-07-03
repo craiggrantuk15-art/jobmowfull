@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { JobStatus, Job } from '../types';
 import { optimizeRoute, generateETAMessage, generateRainDelayMessage } from '../services/geminiService';
 import { useJobs } from '../context/JobContext';
@@ -19,8 +19,38 @@ const Schedule: React.FC = () => {
     const [view, setView] = useState<'day' | 'week' | '2-week' | 'month'>('day');
     const [currentDate, setCurrentDate] = useState(new Date());
 
-    const scheduledJobs = jobs.filter(j => j.status === JobStatus.SCHEDULED);
-    const pendingJobs = jobs.filter(j => j.status === JobStatus.PENDING);
+    // --- Performance Optimization: Pre-filter and index jobs ---
+    // Memoizing to prevent O(N) recalculations on every render
+    const { scheduledJobs, pendingJobs, scheduledJobsByDate } = useMemo(() => {
+        const scheduled: Job[] = [];
+        const pending: Job[] = [];
+        const byDate = new Map<string, Job[]>();
+
+        for (const job of jobs) {
+            if (job.status === JobStatus.SCHEDULED) {
+                scheduled.push(job);
+
+                // Pre-index by local date string for O(1) calendar lookups
+                if (job.scheduled_date) {
+                    const localDate = new Date(job.scheduled_date);
+                    // Use local date getters to prevent timezone shift bugs
+                    const dateKey = `${localDate.getFullYear()}-${localDate.getMonth()}-${localDate.getDate()}`;
+                    if (!byDate.has(dateKey)) {
+                        byDate.set(dateKey, []);
+                    }
+                    byDate.get(dateKey)!.push(job);
+                }
+            } else if (job.status === JobStatus.PENDING) {
+                pending.push(job);
+            }
+        }
+
+        return {
+            scheduledJobs: scheduled,
+            pendingJobs: pending,
+            scheduledJobsByDate: byDate
+        };
+    }, [jobs]);
 
     const [isOptimizing, setIsOptimizing] = useState(false);
     const [optimizationReasoning, setOptimizationReasoning] = useState<string | null>(null);
@@ -163,7 +193,9 @@ const Schedule: React.FC = () => {
 
     // Filtered Jobs for the current view
     const getJobsForDate = (date: Date) => {
-        return scheduledJobs.filter(job => job.scheduled_date && isSameDay(new Date(job.scheduled_date), date));
+        // O(1) lookup using local date getters instead of O(N) array filter
+        const dateKey = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+        return scheduledJobsByDate.get(dateKey) || [];
     };
 
     // Helper to calculate time slots
