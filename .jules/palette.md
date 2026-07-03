@@ -1,0 +1,4 @@
+
+## 2024-05-24 - Ensure Destructive Actions Have Confirmation Steps
+**Learning:** Found multiple instances where destructive actions like "Delete Expense" and "Delete Job Cost" were executed immediately on click, posing a risk of accidental data loss. Furthermore, these actions were often triggered by icon-only buttons lacking proper accessibility attributes (`aria-label` and `title`), making them unusable for screen reader users and ambiguous for mouse users without tooltips.
+**Action:** Always wrap state-altering or destructive actions with a confirmation dialog (e.g., `window.confirm`) to prevent accidental deletion. Additionally, consistently enforce the rule that any icon-only button must have descriptive `aria-label` and `title` attributes to ensure parity across assistive technologies and standard pointer interaction.
