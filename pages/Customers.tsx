@@ -62,12 +62,37 @@ const Customers: React.FC = () => {
         longitude: 0
     });
 
-    const allCustomers: AggregatedCustomer[] = useMemo(() => customers.map(customer => {
-        // Find jobs for this customer
-        const customerJobs = jobs.filter(j =>
-            j.customer_id === customer.id ||
-            (j.customer_name === customer.name && j.address === customer.address)
-        );
+    const allCustomers: AggregatedCustomer[] = useMemo(() => {
+        // Pre-index jobs into Maps for O(1) lookups to avoid O(N*M) complexity in the map loop below
+        const jobsByCustomerId = new Map<string, Job[]>();
+        const jobsByCompositeKey = new Map<string, Job[]>();
+
+        for (const job of jobs) {
+            if (job.customer_id != null) {
+                const existing = jobsByCustomerId.get(job.customer_id) || [];
+                existing.push(job);
+                jobsByCustomerId.set(job.customer_id, existing);
+            }
+            if (job.customer_name != null && job.address != null) {
+                const compositeKey = `${job.customer_name}::|::${job.address}`;
+                const existing = jobsByCompositeKey.get(compositeKey) || [];
+                existing.push(job);
+                jobsByCompositeKey.set(compositeKey, existing);
+            }
+        }
+
+        return customers.map(customer => {
+        // Find jobs for this customer using O(1) Map lookups
+        const jobsById = customer.id != null ? jobsByCustomerId.get(customer.id) || [] : [];
+        const compositeKey = customer.name != null && customer.address != null ? `${customer.name}::|::${customer.address}` : null;
+        const jobsByComposite = compositeKey != null ? jobsByCompositeKey.get(compositeKey) || [] : [];
+
+        // Deduplicate jobs (in case a job matches both id and composite key)
+        const jobSet = new Set<Job>(jobsById);
+        for (const job of jobsByComposite) {
+            jobSet.add(job);
+        }
+        const customerJobs = Array.from(jobSet);
 
         const totalJobs = customerJobs.length;
         let totalSpent = 0;
@@ -103,7 +128,7 @@ const Customers: React.FC = () => {
             latitude: customer.latitude,
             longitude: customer.longitude
         };
-    }), [customers, jobs]);
+    })}, [customers, jobs]);
 
     const filteredCustomers = useMemo(() => allCustomers.filter(c =>
         (c.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
