@@ -1,0 +1,3 @@
+## 2025-03-10 - Pre-indexing Date String Pattern
+**Learning:** In React components that iterate over dates to render nested data arrays (e.g., calendar views), filtering the array inside the iteration loop causes O(N*D) performance bottlenecks.
+**Action:** Pre-index the array into a Map keyed by date strings within a `useMemo` block, leveraging O(1) Map lookups in the loop instead. To prevent timezone issues, construct the key using local date getters (e.g., `getFullYear()`, `getMonth()`, `getDate()`) instead of arbitrary `.split('T')[0]` UTC strings when originally comparing using local timezone rules.
