@@ -44,18 +44,21 @@ const Dashboard: React.FC = () => {
     const data = [];
     const today = new Date();
 
+    // ⚡ Bolt: Pre-index daily revenue to avoid O(N*D) recalculations inside the loop
+    const revenueByDate = new Map<string, number>();
+    for (const j of jobs) {
+      if (j.status === JobStatus.COMPLETED && j.payment_status === PaymentStatus.PAID && j.completed_date) {
+        const dateStr = j.completed_date.substring(0, 10);
+        revenueByDate.set(dateStr, (revenueByDate.get(dateStr) || 0) + j.price_quote);
+      }
+    }
+
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(d.getDate() - i);
       const dateStr = d.toISOString().split('T')[0];
 
-      const dailyRevenue = jobs
-        .filter(j =>
-          j.status === JobStatus.COMPLETED &&
-          j.payment_status === PaymentStatus.PAID &&
-          j.completed_date?.startsWith(dateStr)
-        )
-        .reduce((sum, j) => sum + j.price_quote, 0);
+      const dailyRevenue = revenueByDate.get(dateStr) || 0;
 
       data.push({
         name: d.toLocaleDateString('en-GB', { weekday: 'short' }),
