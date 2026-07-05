@@ -43,9 +43,24 @@ const ClientPortal: React.FC = () => {
         loadData();
     }, [token]);
 
-    const quotes = useMemo(() => data?.jobs.filter(j => j.status === 'Pending') || [], [data]);
-    const upcomingVisits = useMemo(() => data?.jobs.filter(j => j.status === 'Scheduled') || [], [data]);
-    const history = useMemo(() => data?.jobs.filter(j => j.status === 'Completed') || [], [data]);
+    const { quotes, upcomingVisits, history } = useMemo(() => {
+        if (!data?.jobs) return { quotes: [], upcomingVisits: [], history: [] };
+
+        const q: typeof data.jobs = [];
+        const u: typeof data.jobs = [];
+        const h: typeof data.jobs = [];
+
+        for (const job of data.jobs) {
+            if (job.status === 'Pending') q.push(job);
+            else if (job.status === 'Scheduled') u.push(job);
+            else if (job.status === 'Completed') h.push(job);
+        }
+
+        // Pre-sort upcoming visits to avoid inline O(N log N) during render
+        u.sort((a, b) => new Date(a.scheduled_date).getTime() - new Date(b.scheduled_date).getTime());
+
+        return { quotes: q, upcomingVisits: u, history: h };
+    }, [data]);
 
     if (loading) {
         return (
@@ -164,7 +179,7 @@ const ClientPortal: React.FC = () => {
                         </div>
                     ) : (
                         <div className="space-y-4">
-                            {upcomingVisits.sort((a, b) => new Date(a.scheduled_date).getTime() - new Date(b.scheduled_date).getTime()).map(visit => (
+                            {upcomingVisits.map(visit => (
                                 <div key={visit.id} className="relative overflow-hidden bg-white/5 backdrop-blur-md border border-white/10 p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 hover:bg-white/[0.08] transition-all">
                                     <div className="absolute top-0 left-0 w-1 h-full bg-lawn-500"></div>
                                     <div className="flex items-center gap-6">
