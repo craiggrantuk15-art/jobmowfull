@@ -1,0 +1,3 @@
+## 2024-07-07 - Consolidating React Context Array Operations
+**Learning:** Chaining multiple `.filter().length` and `.reduce()` operations on arrays inside `useMemo` hooks is a common anti-pattern that can cause severe performance bottlenecks on large datasets, as it results in O(K*N) time complexity where K is the number of array operations.
+**Action:** Instead of writing declarative but expensive chained array operations, use a single imperative `for...of` loop to calculate multiple aggregate values simultaneously. This drastically reduces time complexity to O(N) and minimizes intermediate object allocations, improving rendering performance.
