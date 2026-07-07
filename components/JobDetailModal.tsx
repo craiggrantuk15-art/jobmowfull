@@ -151,7 +151,7 @@ const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: initialJob, onClos
     <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
       <div className="bg-white rounded-xl max-w-lg w-full shadow-2xl overflow-hidden relative animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
         <div className="relative px-6 py-5 border-b border-slate-100 bg-slate-50/50 flex-shrink-0">
-          <button onClick={onClose} className="absolute top-5 right-4 text-slate-400 hover:text-slate-600 p-1 rounded-full hover:bg-slate-100 transition-colors z-10">
+          <button onClick={onClose} className="absolute top-5 right-4 text-slate-400 hover:text-slate-600 p-1 rounded-full hover:bg-slate-100 transition-colors z-10" title="Close" aria-label="Close">
             <X size={20} />
           </button>
           <div className="flex items-center gap-3 mb-1 pr-8">
@@ -430,9 +430,15 @@ const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: initialJob, onClos
                     <div className="flex items-center gap-4">
                       <p className="text-xs font-bold text-slate-900">{settings.currency}{cost.amount.toFixed(2)}</p>
                       <button
-                        onClick={() => deleteJobCost(cost.id)}
+                        onClick={() => {
+                          if (window.confirm('Are you sure you want to delete this cost?')) {
+                            deleteJobCost(cost.id);
+                          }
+                        }}
                         className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
                         type="button"
+                        title="Delete cost"
+                        aria-label="Delete cost"
                       >
                         <Trash2 size={14} />
                       </button>
