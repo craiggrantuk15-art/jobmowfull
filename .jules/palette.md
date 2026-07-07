@@ -1,0 +1,3 @@
+## 2024-07-29 - Destructive Actions Need Confirmation and ARIA Labels
+**Learning:** During review of various lists and modals (`pages/Expenses.tsx`, `components/JobDetailModal.tsx`), I noticed that delete operations using icon-only buttons lacked confirmation dialogs and `aria-label`/`title` properties. This means screen reader users and keyboard-only users lacked context for what the button does, and users could accidentally click an icon and instantly delete data without an option to undo or confirm.
+**Action:** When adding destructive actions, especially in list items or modals, always wrap the action in `window.confirm` to prevent data loss. Always add descriptive `aria-label` and `title` attributes to icon-only buttons.
