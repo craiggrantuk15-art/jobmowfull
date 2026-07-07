@@ -44,18 +44,23 @@ const Dashboard: React.FC = () => {
     const data = [];
     const today = new Date();
 
+    // ⚡ Bolt Performance Optimization:
+    // Pre-index completed and paid jobs by date to avoid O(N*D) filtering in the loop.
+    // This reduces time complexity from O(N*D) to O(N + D).
+    const revenueByDate = new Map<string, number>();
+    for (const job of jobs) {
+      if (job.status === JobStatus.COMPLETED && job.payment_status === PaymentStatus.PAID && job.completed_date) {
+        const dateKey = job.completed_date.substring(0, 10);
+        revenueByDate.set(dateKey, (revenueByDate.get(dateKey) || 0) + job.price_quote);
+      }
+    }
+
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(d.getDate() - i);
       const dateStr = d.toISOString().split('T')[0];
 
-      const dailyRevenue = jobs
-        .filter(j =>
-          j.status === JobStatus.COMPLETED &&
-          j.payment_status === PaymentStatus.PAID &&
-          j.completed_date?.startsWith(dateStr)
-        )
-        .reduce((sum, j) => sum + j.price_quote, 0);
+      const dailyRevenue = revenueByDate.get(dateStr) || 0;
 
       data.push({
         name: d.toLocaleDateString('en-GB', { weekday: 'short' }),
