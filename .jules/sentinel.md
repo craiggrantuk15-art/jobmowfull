@@ -1,0 +1,4 @@
+## 2024-03-27 - Hardcoded API Key Exposure in Vite Config
+**Vulnerability:** The Gemini API key was mapped to `process.env.GEMINI_API_KEY` within the `define` block of `vite.config.ts`.
+**Learning:** Vite's `define` configuration performs global text replacement. Mapping sensitive environment variables here embeds them directly into the compiled client-side JavaScript bundle, making them accessible to any user inspecting the application source.
+**Prevention:** Never map sensitive environment variables to `process.env` inside Vite's `define` config block. Rely on the safe `import.meta.env.VITE_*` prefix for intended frontend variables and handle sensitive operations server-side if they require actual secrets.
