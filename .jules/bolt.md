@@ -1,0 +1,3 @@
+## 2024-07-08 - Optimize Dashboard metrics useMemo hooks
+**Learning:** In `pages/Dashboard.tsx`, array methods `.filter()` and `.reduce()` inside of an explicit rendering loop led to an O(N*D) performance bottleneck for metrics calculation. The chained `filter` and `reduce` commands also loop over elements multiple times, exacerbating the problem.
+**Action:** When aggregating nested data (like revenue over a set date range), pre-index the array into a `useMemo`-backed `Map` outside of the range's mapping loop. Also, convert chained `.filter().reduce()` operations into a single `for...of` loop pass.
